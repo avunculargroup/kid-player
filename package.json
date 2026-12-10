@@ -1,0 +1,28 @@
+{
+  "name": "kid-player",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A calm audio player for Teo: two pictures, tap one, it plays.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "node --test tests/*.test.ts",
+    "icons": "node scripts/make-icons.mjs"
+  },
+  "dependencies": {
+    "fast-xml-parser": "^5.12.1",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "sharp": "^0.35.6",
+    "typescript": "^7.0.2"
+  },
+  "engines": { "node": ">=22.18" }
+}
