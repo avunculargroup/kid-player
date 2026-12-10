@@ -68,18 +68,23 @@ function decodeEntities(s: string): string {
     .replace(/&gt;/g, ">");
 }
 
-export function parseFeed(xml: string): Feed {
+// Old feeds (Loyal Books, some LibriVox) still say http://, which an https page can't play.
+const https = (u: string | undefined) => (u ? u.replace(/^http:\/\//i, "https://") : u);
+
+export function parseFeed(xml: string, opts: { oldestFirst?: boolean } = {}): Feed {
   const doc = parser.parse(xml);
   const channel = doc?.rss?.channel;
   if (!channel) throw new Error("Not an RSS feed");
 
   const cover =
-    attr(channel["itunes:image"], "href") || text(channel.image?.url) || undefined;
+    https(attr(channel["itunes:image"], "href") || text(channel.image?.url)) || undefined;
 
-  const items: Record<string, unknown>[] = channel.item ?? [];
+  // Serial shows play from episode 1, so take the oldest episodes, not the newest.
+  const items: Record<string, unknown>[] = [...(channel.item ?? [])];
+  if (opts.oldestFirst) items.reverse();
   const episodes: Episode[] = [];
   for (const it of items) {
-    const audio = attr(it.enclosure, "url");
+    const audio = https(attr(it.enclosure, "url"));
     if (!audio) continue;
     const type = attr(it.enclosure, "type") ?? "";
     if (type && !type.startsWith("audio") && !/\.(mp3|m4a|aac|ogg)(\?|$)/i.test(audio)) continue;
@@ -89,7 +94,7 @@ export function parseFeed(xml: string): Feed {
       title,
       audio,
       duration: parseDuration(it["itunes:duration"]),
-      image: attr(it["itunes:image"], "href"),
+      image: https(attr(it["itunes:image"], "href")),
       published: text(it.pubDate) || undefined,
     });
     if (episodes.length >= MAX_EPISODES) break;

@@ -12,7 +12,11 @@ export interface CatalogueItem {
   kind: Kind;
   feed: string;
   cover: string;
-  /** Books play in feed order (chapter 1 first). Podcasts list newest first. */
+  /**
+   * Feeds list podcasts newest first, and the player plays them in that order.
+   * Serial shows (stories told over several episodes) set this so they play from episode 1.
+   */
+  oldestFirst?: boolean;
 }
 
 export const CATALOGUE: CatalogueItem[] = [
@@ -39,6 +43,26 @@ export const CATALOGUE: CatalogueItem[] = [
     feed: "https://anchor.fm/s/1108d6ed4/podcast/rss",
     cover: "https://d3t3ozftmdmh3i.cloudfront.net/staging/podcast_uploaded_nologo/45626717/a81dab9a16d00985.jpg" },
 
+  // French podcasts added 10 Dec 2026 (round 2)
+  { id: "conte", title: "Conte-moi l'aventure !", lang: "FR", kind: "podcast",
+    feed: "https://feeds.audiomeans.fr/feed/2634f188-47a0-48e1-b4ae-0ac360ed3ac3.xml",
+    cover: "https://static.audiomeans.fr/img/podcast/4ab56215-8a76-4423-aaea-b29e05259aa1.jpg" },
+  { id: "fondacci", title: "Des histoires en musique", lang: "FR", kind: "podcast",
+    feed: "https://feeds.audiomeans.fr/feed/2f301d7e-7dd7-47de-9221-33caea88a5a4.xml",
+    cover: "https://static.audiomeans.fr/img/podcast/651edd1a-37a4-46d1-905a-5d5610af6002.jpg" },
+  { id: "octave", title: "Octave et Mélo", lang: "FR", kind: "podcast",
+    feed: "https://radiofrance-podcast.net/podcast09/podcast_b74c0784-60e1-4d07-a52d-dd62b17ab3e9.xml",
+    cover: "https://www.radiofrance.fr/s3/cruiser-production-eu3/2022/05/b54c2fa9-608c-4e37-8166-fb0748e52363/1400x1400_sc_fm-octaveetmelo-vignette-3000x3000px.jpg" },
+  { id: "zinstrus", title: "Les Zinstrus", lang: "FR", kind: "podcast",
+    feed: "https://radiofrance-podcast.net/podcast09/rss_22142.xml",
+    cover: "https://www.radiofrance.fr/s3/cruiser-production-eu3/2024/08/f24dec06-c3ca-4a63-b2f9-8d10b78c16df/1400x1400_sc_zintrus-generique.jpg" },
+  { id: "bateaux", title: "Les p'tits bateaux", lang: "FR", kind: "podcast",
+    feed: "https://radiofrance-podcast.net/podcast09/35099478-7c72-4f9e-a6de-1b928400e9e5/rss_10137.xml",
+    cover: "https://www.radiofrance.fr/s3/cruiser-production-eu3/2023/06/8ec7cb0e-d7b7-4370-b388-e03a9b495dc6/1400x1400_sc_rf_omm_0000038838_ite.jpg" },
+  { id: "pommedapi", title: "La grande histoire de Pomme d'Api", lang: "FR", kind: "podcast",
+    feed: "https://feed.ausha.co/B6r8OclKP6gn",
+    cover: "https://image.ausha.co/ZvneIxFuuDouEZTgDWn7x0K68CMVNtTEohyQDhTx_1400x1400.jpeg" },
+
   // English podcasts
   { id: "circle", title: "Circle Round", lang: "EN", kind: "podcast",
     feed: "https://rss.wbur.org/circleround/podcast",
@@ -58,6 +82,20 @@ export const CATALOGUE: CatalogueItem[] = [
   { id: "brainson", title: "Brains On!", lang: "EN", kind: "podcast",
     feed: "https://feeds.megaphone.fm/LEME2532531912",
     cover: "https://megaphone-images.spotifycdn.com/podcasts/b89ea504-34f0-11f1-b10d-d70de597c917/image/083709759cb37d3dba5b50f178545727.png" },
+
+  // English podcasts added 10 Dec 2026 (round 2)
+  { id: "stories", title: "Stories Podcast", lang: "EN", kind: "podcast",
+    feed: "https://feeds.megaphone.fm/STM4306131571",
+    cover: "https://megaphone-images.spotifycdn.com/podcasts/ab251c42-5fcb-11ef-a0f6-e7c1506b46d7/image/5fc6f290c925f159c1d8576865d1e96e.png" },
+  { id: "greeking", title: "Greeking Out", lang: "EN", kind: "podcast", oldestFirst: true,
+    feed: "https://feeds.simplecast.com/BB0tfiQq",
+    cover: "https://image.simplecastcdn.com/images/2a5b2793-8836-4839-a6db-63f4ba9ac5e7/420ef276-4fce-4bbe-a497-1cd576d5c40a/3000x3000/0590c224a9d24878b5acc0c5e81f5165.jpg" },
+  { id: "shortcurly", title: "Short & Curly", lang: "EN", kind: "podcast",
+    feed: "https://www.abc.net.au/feeds/7388142/podcast.xml",
+    cover: "https://www.abc.net.au/radio/images/programs-2026/ShortandCurly_800x800.jpg" },
+  { id: "eleanor", title: "Eleanor Amplified", lang: "EN", kind: "podcast", oldestFirst: true,
+    feed: "https://whyy.org/wp-content/uploads/rss/eleanor.rss",
+    cover: "https://whyy-od.streamguys1.com/recast/whyy/20241024145744-PodcastIcon_3000x3000_EA.jpg" },
 
   // Spanish podcasts
   { id: "cuentos", title: "Cuentos Increíbles", lang: "ES", kind: "podcast",
@@ -104,6 +142,27 @@ export const CATALOGUE: CatalogueItem[] = [
   { id: "esopo", title: "Las Fábulas de Esopo", lang: "ES", kind: "book",
     feed: "https://librivox.org/rss/73",
     cover: "https://archive.org/download/fabulas_esopo_01_librivox/Fbulas_Esopo_Vol_01_1107.jpg" },
+
+  // LibriVox audiobooks added 10 Dec 2026 (round 2). The two French ones use the
+  // Loyal Books mirror of the LibriVox recording, which has a per-chapter feed.
+  { id: "iletait1", title: "Il était une fois… (tome 1)", lang: "FR", kind: "book",
+    feed: "https://www.loyalbooks.com/book/Il-etait-une-fois-contes-pour-enfants-1/feed",
+    cover: "https://archive.org/services/img/contesethistoirespreferesdesenfants_001_1003_librivox" },
+  { id: "tresor", title: "Trésor des Fèves et Fleur des Pois", lang: "FR", kind: "book",
+    feed: "https://www.loyalbooks.com/book/tresor-des-feves-et-fleur-des-pois-by-charles-nodier-0904/feed",
+    cover: "https://archive.org/services/img/tresordesfevesetfleurdespois_ezwa_0904_librivox" },
+  { id: "pooh", title: "Winnie-the-Pooh", lang: "EN", kind: "book",
+    feed: "https://librivox.org/rss/17468",
+    cover: "https://archive.org/download/winniethepooh_2201_librivox/winnie_the_pooh1_2201.jpg" },
+  { id: "dolittle", title: "The Story of Doctor Dolittle", lang: "EN", kind: "book",
+    feed: "https://librivox.org/rss/9671",
+    cover: "https://archive.org/download/doctordolittledramatic_1511_librivox/doctordolittle_dr_1511.jpg" },
+  { id: "jungle", title: "The Jungle Book", lang: "EN", kind: "book",
+    feed: "https://librivox.org/rss/6712",
+    cover: "https://archive.org/services/img/thejunglebook_pc_librivox" },
+  { id: "peterpan", title: "Peter Pan", lang: "EN", kind: "book",
+    feed: "https://librivox.org/rss/747",
+    cover: "https://archive.org/services/img/peterpan_0801_librivox" },
 ];
 
 export const DEFAULT_SLOTS: [string, string] = ["oli", "circle"];

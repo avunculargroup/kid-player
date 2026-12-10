@@ -20,10 +20,9 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
       signal: AbortSignal.timeout(15000),
     });
     if (!res.ok) throw new Error(`Feed returned ${res.status}`);
-    const feed = parseFeed(await res.text());
+    const feed = parseFeed(await res.text(), { oldestFirst: item.oldestFirst });
 
-    // Books are chapters in order; podcasts come newest first. The player
-    // treats the list as play order, so keep both as the feed gives them.
+    // The list is play order: books and serials from episode 1, other podcasts newest first.
     return NextResponse.json(
       { id: item.id, title: item.title, cover: item.cover || feed.cover, kind: item.kind, episodes: feed.episodes },
       { headers: { "Cache-Control": `public, s-maxage=${SIX_HOURS}, stale-while-revalidate=${SIX_HOURS * 4}` } },

@@ -32,3 +32,9 @@ test("parses durations", () => {
 test("rejects non-RSS", () => {
   assert.throws(() => parseFeed("<html></html>"));
 });
+
+test("upgrades http audio and plays serials from episode 1", () => {
+  const f = parseFeed(xml.replace("https://a/1.mp3", "http://a/1.mp3"), { oldestFirst: true });
+  assert.equal(f.episodes[0].audio, "https://a/1.mp3");
+  assert.equal(f.episodes[1].id, "ep-2");
+});
