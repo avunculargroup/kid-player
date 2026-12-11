@@ -1,16 +1,89 @@
-:root {
-  --night: #161a2e;
-  --night-2: #262b45;
+/* Design tokens. Source of truth: the "Teo player" design system
+   (https://claude.ai/artifact/W7c69X9RmGkqZtpPZGWSgM). Names match it one to one.
+   Two themes: night (everything Teo sees, the default) and paper (parent setup). */
+:root,
+[data-theme="night"] {
+  --surface: #161a2e;
+  --surface-raised: #262b45;
   --track: #2a2f4a;
-  --cream: #f4efe6;
-  --muted: #a9afc6;
-  --dim: #9aa0b8;
+  --ink: #f4efe6;
+  --ink-muted: #a9afc6;
+  --ink-dim: #9aa0b8;
   --accent: #ffb347;
-  --paper: #f4f1ea;
+  --on-accent: #161a2e;
+  --accent-strong: #ffb347;
+  --positive: #2e7d5b;
+  --control-off: #4a5070;
+  --knob: #ffffff;
+  --scrim: rgba(22, 26, 46, 0.78);
+  --on-scrim: #ffffff;
+  --gift-paper: var(--accent);
+  --gift-ribbon: #d9622b;
+  --gift-dot: #ffcb80;
+  --cover-tint-1: #f2b84b;
+  --cover-tint-2: #3e8e8f;
+  --cover-tint-3: #b9483a;
+  --cover-tint-4: #5e50a8;
+  --cover-tint-5: #e07a5f;
+  --cover-tint-6: #2f6f9e;
+  --cover-tint-7: #3f8a52;
+  --cover-tint-8: #8a6a35;
+
+  --shadow-cover: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --shadow-cover-small: 0 2px 8px rgba(0, 0, 0, 0.15);
+  --shadow-play: 0 8px 24px rgba(255, 179, 71, 0.25);
+}
+
+[data-theme="paper"],
+.app-setup {
+  --surface: #f4f1ea;
+  --surface-raised: #ffffff;
+  --track: #e6e2d8;
   --ink: #1e2236;
-  --ink-2: #565b70;
-  --green: #2e7d5b;
-  --orange: #d9622b;
+  --ink-muted: #565b70;
+  --ink-dim: #565b70;
+  --accent-strong: #d9622b;
+  --control-off: #8c877b;
+}
+
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  --radius-md: 16px;
+  --radius-lg: 28px;
+  --radius-pill: 999px;
+
+  --target-kid: 64px;
+  --target-parent: 44px;
+  --play-button: 120px;
+  --cover-home-max: 320px;
+  --cover-playing-max: 360px;
+  --surprise-height: 112px;
+  --bar: 8px;
+  --bar-thick: 10px;
+  --app-max: 520px;
+
+  --dur-press: 120ms;
+  --dur-press-card: 150ms;
+  --dur-fade: 200ms;
+  --dur-progress: 400ms;
+  --dur-spin: 900ms;
+  --dur-hold-hint: 500ms;
+  --dur-hold: 2000ms;
+  --dur-unwrap: 1500ms;
+  --dur-autostart: 3000ms;
+
+  --ease-gentle: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-pop: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --ease-linear: linear;
 }
 
 * {
@@ -21,8 +94,8 @@ html,
 body {
   margin: 0;
   height: 100%;
-  background: var(--night);
-  color: var(--cream);
+  background: var(--surface);
+  color: var(--ink);
   overscroll-behavior: none;
 }
 
@@ -55,13 +128,13 @@ button:focus-visible {
 
 .app {
   min-height: 100dvh;
-  max-width: 520px;
+  max-width: var(--app-max);
   margin: 0 auto;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 .app-setup {
   max-width: none;
-  background: var(--paper);
+  background: var(--surface);
   color: var(--ink);
 }
 
@@ -70,13 +143,13 @@ button:focus-visible {
   position: relative;
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 28px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--shadow-cover);
 }
 .cover-small {
-  border-radius: 16px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-cover-small);
 }
 .cover img {
   width: 100%;
@@ -99,6 +172,10 @@ button:focus-visible {
   color: #fff;
   overflow-wrap: anywhere;
 }
+/* Light tints (1 and 5) take dark text: white is only 1.8:1 and 3.0:1 on them. */
+.cover-fallback.on-light {
+  color: var(--on-accent);
+}
 .cover-small .cover-fallback {
   font-size: 0.68rem;
   padding: 8%;
@@ -108,9 +185,9 @@ button:focus-visible {
   top: 12px;
   right: 12px;
   padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(22, 26, 46, 0.78);
-  color: #fff;
+  border-radius: var(--radius-pill);
+  background: var(--scrim);
+  color: var(--on-scrim);
   font-weight: 800;
   font-size: 14px;
   letter-spacing: 0.04em;
@@ -124,19 +201,19 @@ button:focus-visible {
 
 .bar {
   width: 100%;
-  height: 8px;
-  border-radius: 999px;
+  height: var(--bar);
+  border-radius: var(--radius-pill);
   background: var(--track);
   overflow: hidden;
 }
 .bar-thick {
-  height: 10px;
+  height: var(--bar-thick);
 }
 .bar-fill {
   height: 100%;
   background: var(--accent);
-  border-radius: 999px;
-  transition: width 0.4s linear;
+  border-radius: var(--radius-pill);
+  transition: width var(--dur-progress) var(--ease-linear);
 }
 
 /* ---------- home ---------- */
@@ -145,7 +222,7 @@ button:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 28px 24px 24px;
+  padding: var(--space-7) var(--space-6) var(--space-6);
   gap: 18px;
 }
 .greeting-wrap {
@@ -155,9 +232,9 @@ button:focus-visible {
   align-items: center;
 }
 .greeting {
-  min-height: 44px;
+  min-height: var(--target-parent);
   padding: 6px 18px;
-  color: var(--dim);
+  color: var(--ink-dim);
   font-size: 22px;
   font-weight: 800;
 }
@@ -166,29 +243,29 @@ button:focus-visible {
   top: 46px;
   width: 120px;
   height: 4px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--track);
   overflow: hidden;
-  transition: opacity 0.2s;
+  transition: opacity var(--dur-fade);
 }
 .hold-fill {
   height: 100%;
-  background: var(--dim);
+  background: var(--ink-dim);
 }
 .home-covers {
   flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 26px;
+  gap: var(--space-7);
 }
 .home-item {
   /* Two covers must always fit on screen, small phones included. */
-  width: min(78vw, 320px, calc((100dvh - 170px) / 2 - 20px));
+  width: min(78vw, var(--cover-home-max), calc((100dvh - 170px) / 2 - 20px));
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  transition: transform 0.15s;
+  gap: var(--space-3);
+  transition: transform var(--dur-press-card) var(--ease-gentle);
 }
 .home-item:active {
   transform: scale(0.97);
@@ -200,33 +277,33 @@ button:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 20px 24px 28px;
-  --size: min(88vw, 360px, calc(100dvh - 400px));
+  padding: var(--space-5) var(--space-6) var(--space-7);
+  --size: min(88vw, var(--cover-playing-max), calc(100dvh - 400px));
 }
 .playing-top {
   align-self: stretch;
-  height: 64px;
+  height: var(--target-kid);
   display: flex;
   align-items: center;
 }
 .home-btn {
-  width: 64px;
-  height: 64px;
+  width: var(--target-kid);
+  height: var(--target-kid);
   border-radius: 50%;
-  background: var(--night-2);
+  background: var(--surface-raised);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 .playing-cover {
-  margin-top: 16px;
+  margin-top: var(--space-4);
   width: var(--size);
-  transition: opacity 0.4s;
+  transition: opacity var(--dur-progress);
 }
 .playing-cover.placeholder {
   aspect-ratio: 1;
-  border-radius: 28px;
-  background: var(--night-2);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -237,7 +314,7 @@ button:focus-visible {
   border-radius: 50%;
   border: 5px solid var(--track);
   border-top-color: var(--accent);
-  animation: spin 0.9s linear infinite;
+  animation: spin var(--dur-spin) linear infinite;
 }
 @keyframes spin {
   to {
@@ -245,7 +322,7 @@ button:focus-visible {
   }
 }
 .titles {
-  margin-top: 20px;
+  margin-top: var(--space-5);
   width: var(--size);
   text-align: center;
 }
@@ -259,26 +336,26 @@ button:focus-visible {
   overflow: hidden;
 }
 .show-title {
-  margin-top: 4px;
+  margin-top: var(--space-1);
   font-size: 16px;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--ink-muted);
 }
 .progress {
-  margin-top: 20px;
+  margin-top: var(--space-5);
   width: var(--size);
 }
 .times {
-  margin-top: 8px;
+  margin-top: var(--space-2);
   display: flex;
   justify-content: space-between;
   font-size: 14px;
   font-weight: 700;
-  color: var(--muted);
+  color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
 }
 .error {
-  margin: 16px 0 0;
+  margin: var(--space-4) 0 0;
   max-width: var(--size);
   text-align: center;
   color: var(--accent);
@@ -286,17 +363,17 @@ button:focus-visible {
 }
 .big-btn {
   margin-top: auto;
-  width: 120px;
-  height: 120px;
+  width: var(--play-button);
+  height: var(--play-button);
   flex-shrink: 0;
   border-radius: 50%;
   background: var(--accent);
-  color: var(--night);
+  color: var(--on-accent);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8px 24px rgba(255, 179, 71, 0.25);
-  transition: transform 0.12s;
+  box-shadow: var(--shadow-play);
+  transition: transform var(--dur-press) var(--ease-gentle);
 }
 .big-btn:active {
   transform: scale(0.95);
@@ -309,7 +386,7 @@ button:focus-visible {
 .setup {
   max-width: 560px;
   margin: 0 auto;
-  padding: 22px 20px 48px;
+  padding: 22px var(--space-5) var(--space-12);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -327,24 +404,24 @@ button:focus-visible {
   font-weight: 900;
 }
 .done {
-  min-height: 44px;
+  min-height: var(--target-parent);
   padding: 0 22px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--ink);
-  color: #fff;
+  color: var(--surface);
   font-size: 16px;
   font-weight: 800;
 }
 .setup h2 {
-  margin: 8px 0 0;
+  margin: var(--space-2) 0 0;
   font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--ink-2);
+  color: var(--ink-muted);
 }
 .setup h3 {
-  margin: 4px 0 8px;
+  margin: var(--space-1) 0 var(--space-2);
   font-size: 15px;
   font-weight: 800;
   color: var(--ink);
@@ -359,7 +436,7 @@ button:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   font-size: 14px;
   font-weight: 800;
   color: var(--ink);
@@ -369,21 +446,21 @@ button:focus-visible {
   outline-offset: 4px;
 }
 .slot.active .cover {
-  outline-color: var(--orange);
+  outline-color: var(--accent-strong);
 }
 .library {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  gap: var(--space-3);
 }
 .lib-item {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
   font-size: 12px;
   font-weight: 700;
-  color: #3a3f55;
+  color: var(--ink);
   text-align: left;
 }
 .lib-item span {
@@ -399,20 +476,20 @@ button:focus-visible {
   outline-color: var(--ink);
 }
 .settings-card {
-  margin-top: 8px;
-  background: #fff;
-  border-radius: 16px;
-  padding: 0 16px;
+  margin-top: var(--space-2);
+  background: var(--surface-raised);
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-4);
 }
 .row {
   min-height: 56px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
   font-size: 15px;
   font-weight: 700;
-  border-bottom: 1px solid #e6e2d8;
+  border-bottom: 1px solid var(--track);
 }
 .row:last-child {
   border-bottom: 0;
@@ -421,21 +498,21 @@ button:focus-visible {
   display: block;
   font-size: 12px;
   font-weight: 600;
-  color: var(--ink-2);
+  color: var(--ink-muted);
 }
 .toggle {
   width: 52px;
   height: 32px;
   flex-shrink: 0;
-  border-radius: 999px;
-  background: #c9c4b8;
+  border-radius: var(--radius-pill);
+  background: var(--control-off);
   padding: 3px;
   display: flex;
   justify-content: flex-start;
-  transition: background 0.2s;
+  transition: background var(--dur-fade);
 }
 .toggle.on {
-  background: var(--green);
+  background: var(--positive);
   justify-content: flex-end;
 }
 .toggle:disabled {
@@ -445,13 +522,13 @@ button:focus-visible {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--knob);
 }
 .chip {
   min-height: 36px;
   padding: 0 14px;
-  border-radius: 999px;
-  background: #ede8dc;
+  border-radius: var(--radius-pill);
+  background: var(--track);
   color: var(--ink);
   font-size: 15px;
   font-weight: 800;
@@ -460,8 +537,19 @@ button:focus-visible {
   margin: 0 0 10px;
   font-size: 13px;
   line-height: 1.45;
-  color: var(--ink-2);
+  color: var(--ink-muted);
 }
 .tips strong {
   color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-item:active,
+  .big-btn:active {
+    transform: none;
+  }
+  .bar-fill,
+  .toggle {
+    transition: none;
+  }
 }
