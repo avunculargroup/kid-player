@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { CATALOGUE, findItem, type Lang } from "@/lib/catalogue";
-import type { Settings, TimerMin } from "@/lib/store";
+import { CATALOGUE, type Lang } from "@/lib/catalogue";
+import { GAP_MS, allSessions, fmtDuration, weekTotals } from "@/lib/session";
+import type { Saved, Session, Settings, TimerMin } from "@/lib/store";
 import { Cover } from "./Cover";
 
 const TIMERS: { v: TimerMin; label: string }[] = [
@@ -15,6 +15,32 @@ const LANGS: { lang: Lang; name: string }[] = [
   { lang: "EN", name: "English" },
   { lang: "ES", name: "Español" },
 ];
+/** The meter under each session is drawn against the patch target. */
+const PATCH_S = 2 * 3600;
+const ROWS_SHOWN = 30;
+
+const day = (ms: number) => new Date(ms).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+const clock = (ms: number) =>
+  new Date(ms).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }).replace(/\s?([AP])M$/i, (_, x: string) => ` ${x.toLowerCase()}m`);
+
+function HistoryRow({ x, live }: { x: Session; live: boolean }) {
+  const names = [...new Set(x.items)].map((id) => CATALOGUE.find((c) => c.id === id)?.title ?? id);
+  return (
+    <div className="row">
+      <div className="when">
+        {day(x.start)}
+        <small>
+          {clock(x.start)} – {live ? <span className="live">Now</span> : clock(x.end)}
+        </small>
+      </div>
+      <div className="mins">{fmtDuration(x.playedS)}</div>
+      <div className="shows">{names.join(", ")}</div>
+      <div className="meter" aria-hidden="true">
+        <i style={{ width: `${Math.min(100, (x.playedS / PATCH_S) * 100)}%` }} />
+      </div>
+    </div>
+  );
+}
 
 function Toggle({ on, onClick, label, disabled }: { on: boolean; onClick: () => void; label: string; disabled?: boolean }) {
   return (
@@ -25,17 +51,22 @@ function Toggle({ on, onClick, label, disabled }: { on: boolean; onClick: () => 
 }
 
 export function Setup({
-  settings,
+  saved,
   onChange,
   onDone,
 }: {
-  settings: Settings;
+  saved: Saved;
   onChange: (patch: Partial<Settings>) => void;
   onDone: () => void;
 }) {
-  const [active, setActive] = useState<0 | 1>(0);
-  const spot = active === 0 ? "top" : "bottom";
+  const { settings } = saved;
   const timerIdx = Math.max(0, TIMERS.findIndex((t) => t.v === settings.timerMin));
+  const now = Date.now();
+  const sessions = allSessions(saved);
+  const week = weekTotals(saved, now);
+  const isLive = (x: Session) => x === saved.open && now - x.end < GAP_MS;
+  const toggleShow = (id: string) =>
+    onChange({ off: settings.off.includes(id) ? settings.off.filter((x) => x !== id) : [...settings.off, id] });
 
   return (
     <section className="setup">
@@ -46,45 +77,44 @@ export function Setup({
         </button>
       </header>
 
-      <h2>Teo&apos;s two pictures</h2>
-      <div className="slots">
-        {settings.slots.map((id, i) => {
-          const item = findItem(id) ?? CATALOGUE[0];
-          return (
-            <button
-              key={i}
-              className={`slot ${active === i ? "active" : ""}`}
-              onClick={() => setActive(i as 0 | 1)}
-              aria-pressed={active === i}
-              aria-label={`${i === 0 ? "Top" : "Bottom"} picture: ${item.title}`}
-            >
-              <Cover item={item} size="small" />
-              <span>{i === 0 ? "Top" : "Bottom"}</span>
-            </button>
-          );
-        })}
-      </div>
+      <h2>Listening</h2>
+      <p className="total">
+        This week: {fmtDuration(week.seconds)}
+        <small>
+          over {week.sessions} session{week.sessions === 1 ? "" : "s"}
+        </small>
+      </p>
+      {sessions.length ? (
+        <div className="history">
+          {sessions.slice(0, ROWS_SHOWN).map((x) => (
+            <HistoryRow key={x.start} x={x} live={isLive(x)} />
+          ))}
+        </div>
+      ) : (
+        <p className="empty">Sessions appear here once Teo has listened.</p>
+      )}
 
-      <h2>Tap a show for the {spot} spot</h2>
+      <h2>Shows on Teo&apos;s home screen</h2>
       {LANGS.map(({ lang, name }) => (
         <div key={lang} className="lib-group">
           <h3>{name}</h3>
           <div className="library">
             {CATALOGUE.filter((c) => c.lang === lang).map((it) => {
-              const inSlot = settings.slots.includes(it.id);
+              const on = !settings.off.includes(it.id);
               return (
                 <button
                   key={it.id}
-                  className={`lib-item ${inSlot ? "in-slot" : ""}`}
-                  onClick={() => {
-                    const slots = [...settings.slots] as [string, string];
-                    slots[active] = it.id;
-                    onChange({ slots });
-                  }}
-                  aria-label={`Put ${it.title} in the ${spot} spot`}
+                  className={`show-toggle${on ? "" : " off"}`}
+                  onClick={() => toggleShow(it.id)}
+                  aria-pressed={on}
+                  aria-label={`${it.title}: ${on ? "can appear on Teo's home screen" : "hidden from Teo"}`}
                 >
                   <Cover item={it} size="small" badge={false} />
-                  <span>{it.title}</span>
+                  <span className="name">
+                    <i className="on-dot" aria-hidden="true" />
+                    {it.title}
+                  </span>
+                  <span className="state">{on ? "On" : "Off"}</span>
                 </button>
               );
             })}
@@ -93,10 +123,6 @@ export function Setup({
       ))}
 
       <div className="settings-card">
-        <div className="row">
-          <span>Carry on to the next episode</span>
-          <Toggle on={settings.autoNext} label="Carry on to the next episode" onClick={() => onChange({ autoNext: !settings.autoNext })} />
-        </div>
         <div className="row">
           <span>Stop gently after</span>
           <button className="chip" onClick={() => onChange({ timerMin: TIMERS[(timerIdx + 1) % TIMERS.length].v })}>
@@ -121,7 +147,7 @@ export function Setup({
           <strong>Lock him in.</strong> Pin the app before handing over the phone (Guided Access on iPhone, App pinning on Android) so Teo can&apos;t wander out
           of it.
         </p>
-        <p>Where Teo stopped in every story is saved on this phone only.</p>
+        <p>Where Teo stopped in every story, and his listening history, are saved on this phone only.</p>
       </div>
     </section>
   );

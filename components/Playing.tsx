@@ -36,7 +36,7 @@ export function Playing({
   return (
     <section className="playing">
       <div className="playing-top">
-        <button className="home-btn" onClick={onHome} aria-label="Back to the two pictures">
+        <button className="home-btn" onClick={onHome} aria-label="Back to the pictures">
           <svg aria-hidden="true" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M3.5 11 12 4l8.5 7" />
             <path d="M5.5 9.5V20h4.5v-5.5h4V20h4.5V9.5" />

@@ -2,20 +2,21 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CATALOGUE, findItem } from "@/lib/catalogue";
+import { continueItem, refreshHome, relatedShow, tick } from "@/lib/session";
 import type { Episode } from "@/lib/feed";
 import {
   cachedFeed,
   chooseEpisode,
   fetchFeed,
   load,
-  nextEpisode,
+  nextUnfinished,
   posKey,
   resumeAt,
   save,
   type Saved,
   type ShowFeed,
 } from "@/lib/store";
-import { Home } from "./Home";
+import { Home, type HomeCards } from "./Home";
 import { Playing } from "./Playing";
 import { Setup } from "./Setup";
 
@@ -29,6 +30,12 @@ export interface NowPlaying {
 
 const SAVE_EVERY_S = 5;
 const FADE_MS = 8000;
+/** A broken episode: wait this long, then move on rather than sit silent. */
+const BROKEN_WAIT_MS = 10_000;
+/** After this many broken episodes in a row (no internet, most likely), stop trying. */
+const MAX_BROKEN = 3;
+/** One second of silence, played muted from Teo's tap on Surprise me so the phone lets the story start on its own afterwards. */
+const SILENCE = "/silence.wav";
 
 export function TeoApp() {
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -38,6 +45,7 @@ export function TeoApp() {
   const lastSave = useRef(0);
   const listened = useRef({ seconds: 0, lastT: 0 });
   const fading = useRef<ReturnType<typeof setInterval> | null>(null);
+  const broken = useRef({ count: 0, timer: null as ReturnType<typeof setTimeout> | null });
 
   const [ready, setReady] = useState(false);
   const [screen, setScreen] = useState<Screen>("home");
@@ -78,14 +86,32 @@ export function TeoApp() {
     [commit],
   );
 
+  /** Warm the shows on the home screen so a tap starts playback instantly. */
+  const warmHome = useCallback((s: Saved) => {
+    const ids = [continueItem(s), s.cards?.newPick, s.cards?.surprise].filter(Boolean) as string[];
+    ids.forEach((id) => fetchFeed(id).then(() => setFeedsVersion((v) => v + 1)));
+  }, []);
+
+  /** Home is about to show: if the last session ended 30+ minutes ago, close it and deal new cards. */
+  const freshenHome = useCallback(() => {
+    const s = savedRef.current;
+    if (!s) return;
+    if (refreshHome(s, Date.now())) {
+      save(s);
+      setSaved({ ...s });
+      warmHome(s);
+    }
+  }, [warmHome]);
+
   useEffect(() => {
     const s = load();
     savedRef.current = s;
+    refreshHome(s, Date.now());
+    save(s);
     setSaved({ ...s });
     setReady(true);
-    // Warm the two shows on the home screen so a tap starts playing at once.
-    s.settings.slots.forEach((id) => fetchFeed(id).then(() => setFeedsVersion((v) => v + 1)));
-  }, []);
+    warmHome(s);
+  }, [warmHome]);
 
   // ---------- Media Session (Bluetooth, headphones, lock screen) ----------
   const setMediaSession = useCallback((np: NowPlaying) => {
@@ -123,6 +149,11 @@ export function TeoApp() {
         st.current[itemId] = episode.id;
       });
       setMediaSession(np);
+      // Last episode he hasn't heard: get the next show ready so autoplay doesn't wait on the network.
+      if (!nextUnfinished(s, feed, episode.id)) {
+        const rel = relatedShow(s, itemId, Date.now());
+        if (rel) fetchFeed(rel.id);
+      }
       if (autoplay) {
         // Must be called straight from the tap on iPhone, so no awaits before this.
         a.play().catch(() => setPlaying(false));
@@ -162,7 +193,7 @@ export function TeoApp() {
         setLoading(false);
         const e = f && chooseEpisode(savedRef.current!, f);
         if (!f || !e) {
-          setError("This story can't load right now. Check the internet and try again.");
+          setError("Pas de connexion. On réessaie…");
           return;
         }
         startEpisode(itemId, f, e, true);
@@ -180,19 +211,61 @@ export function TeoApp() {
 
   const goHome = useCallback(() => {
     audioRef.current?.pause();
+    if (broken.current.timer) clearTimeout(broken.current.timer);
+    freshenHome();
     setScreen("home");
-  }, []);
+  }, [freshenHome]);
 
-  const playNext = useCallback(
-    (autoplay: boolean) => {
-      const np = nowRef.current;
-      if (!np) return;
-      const next = nextEpisode(np.feed, np.episode.id);
-      if (!next) return;
-      startEpisode(np.itemId, np.feed, next, autoplay);
+  /** Surprise me was tapped: unlock audio from the tap itself, get the show ready, remember it's unwrapped. */
+  const unwrapSurprise = useCallback(
+    (itemId: string) => {
+      const a = audioRef.current;
+      if (a) {
+        if (!a.src) a.src = SILENCE;
+        a.muted = true;
+        a.play()
+          .then(() => a.pause())
+          .catch(() => {})
+          .finally(() => (a.muted = false));
+      }
+      fetchFeed(itemId);
+      commit((s) => {
+        if (s.cards) s.cards.revealed = true;
+      });
     },
-    [startEpisode],
+    [commit],
   );
+
+  /**
+   * Keep going with no input: the next episode he hasn't heard, and when the show has nothing left,
+   * a related show. This is the only way the app moves on; Teo has no skip.
+   */
+  const carryOn = useCallback(() => {
+    const np = nowRef.current;
+    const s = savedRef.current;
+    if (!np || !s) return;
+    const next = nextUnfinished(s, np.feed, np.episode.id);
+    if (next) {
+      startEpisode(np.itemId, np.feed, next, true);
+      return;
+    }
+    commit((st) => {
+      st.finished[np.itemId] = Date.now();
+    });
+    const rel = relatedShow(s, np.itemId, Date.now());
+    if (!rel) {
+      setPlaying(false);
+      return;
+    }
+    const begin = (f?: ShowFeed) => {
+      const e = f && chooseEpisode(savedRef.current!, f);
+      if (f && e) startEpisode(rel.id, f, e, true);
+      else setPlaying(false);
+    };
+    const cached = cachedFeed(rel.id);
+    if (cached) begin(cached);
+    else fetchFeed(rel.id, true).then(begin);
+  }, [commit, startEpisode]);
 
   // ---------- "stop gently" timer ----------
   const gentleStop = useCallback(() => {
@@ -237,6 +310,7 @@ export function TeoApp() {
         pendingSeek.current = null;
       }
       listened.current.lastT = a.currentTime;
+      if (!a.muted) broken.current.count = 0;
       setPlaying(true);
     };
     const onPause = () => {
@@ -250,10 +324,13 @@ export function TeoApp() {
       if (pendingSeek.current !== null) return;
       if (Math.abs(t - lastSave.current) >= SAVE_EVERY_S) savePosition();
 
-      // Count real listening time for the gentle-stop timer.
+      // Count real listening time, for the session history and the gentle-stop timer.
       const delta = t - listened.current.lastT;
-      if (delta > 0 && delta < 2) listened.current.seconds += delta;
       listened.current.lastT = t;
+      if (delta > 0 && delta < 2 && !a.muted && !a.paused && nowRef.current) {
+        listened.current.seconds += delta;
+        if (savedRef.current) tick(savedRef.current, nowRef.current.itemId, delta, Date.now());
+      }
       const limit = (savedRef.current?.settings.timerMin ?? 0) * 60;
       if (limit && listened.current.seconds >= limit && !a.paused) gentleStop();
 
@@ -266,21 +343,23 @@ export function TeoApp() {
       }
     };
     const onEnded = () => {
+      if (!nowRef.current) return;
       savePosition({ done: true });
-      const np = nowRef.current;
-      if (!np) return;
-      const next = nextEpisode(np.feed, np.episode.id);
-      const auto = savedRef.current?.settings.autoNext ?? true;
-      if (next) {
-        startEpisode(np.itemId, np.feed, next, auto);
-      } else {
-        setPlaying(false);
-      }
+      carryOn();
     };
     const onError = () => {
-      if (!a.src) return;
+      if (!a.src || !nowRef.current) return;
       setPlaying(false);
-      setError("This story can't play right now. Check the internet and try again.");
+      setError("Pas de connexion. On réessaie…");
+      // Move on after 10 seconds rather than sit silent, unless several in a row have failed.
+      const b = broken.current;
+      if (b.timer) clearTimeout(b.timer);
+      if (b.count >= MAX_BROKEN) return;
+      b.count += 1;
+      b.timer = setTimeout(() => {
+        b.timer = null;
+        carryOn();
+      }, BROKEN_WAIT_MS);
     };
 
     a.addEventListener("loadedmetadata", onMeta);
@@ -309,9 +388,10 @@ export function TeoApp() {
       set("pause", () => a.pause());
       set("stop", () => a.pause());
       set("seekbackward", (d) => (a.currentTime = Math.max(0, a.currentTime - (d.seekOffset || 15))));
-      set("seekforward", (d) => (a.currentTime = Math.min(a.duration || Infinity, a.currentTime + (d.seekOffset || 15))));
       set("previoustrack", () => (a.currentTime = 0));
-      set("nexttrack", () => playNext(true));
+      // No skip: headphone and lock-screen "next" and "seek forward" do nothing.
+      set("seekforward", null);
+      set("nexttrack", null);
     }
 
     return () => {
@@ -323,7 +403,16 @@ export function TeoApp() {
       a.removeEventListener("error", onError);
       document.removeEventListener("visibilitychange", onHide);
     };
-  }, [savePosition, startEpisode, playNext, gentleStop]);
+  }, [savePosition, carryOn, gentleStop]);
+
+  // Coming back to the phone after a while: home may need new cards.
+  useEffect(() => {
+    const onShow = () => {
+      if (document.visibilityState === "visible" && screen === "home") freshenHome();
+    };
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
+  }, [screen, freshenHome]);
 
   useEffect(() => {
     if ("mediaSession" in navigator) navigator.mediaSession.playbackState = playing ? "playing" : "paused";
@@ -337,25 +426,31 @@ export function TeoApp() {
   }, []);
 
   // ---------- render ----------
-  const homeItems = (saved?.settings.slots ?? []).map((id) => {
-    const item = findItem(id) ?? CATALOGUE[0];
-    let pct = 0;
-    const s = saved;
+  const pctFor = (id: string) => {
+    const st = saved;
     const feed = ready ? cachedFeed(id) : undefined;
-    if (s && feed) {
-      const ep = chooseEpisode(s, feed);
-      const p = ep && s.pos[posKey(id, ep.id)];
-      if (p && p.d) pct = Math.min(100, (p.t / p.d) * 100);
-    }
-    return { item, pct };
-  });
+    if (!st || !feed) return 0;
+    const ep = chooseEpisode(st, feed);
+    const p = ep && st.pos[posKey(id, ep.id)];
+    return p && p.d ? Math.min(100, (p.t / p.d) * 100) : 0;
+  };
+  const show = (id?: string) => (id && findItem(id)) || CATALOGUE[0];
+  let cards: HomeCards | null = null;
+  if (saved?.cards) {
+    const contId = continueItem(saved) ?? saved.cards.newPick;
+    cards = {
+      cont: { item: show(contId), pct: saved.lastItem ? pctFor(contId) : 0, isNew: !saved.lastItem },
+      newPick: { item: show(saved.cards.newPick), heard: !!saved.played[saved.cards.newPick] },
+      surprise: { item: show(saved.cards.surprise), revealed: saved.cards.revealed },
+    };
+  }
 
   return (
     <main className={`app app-${screen}`}>
       <audio ref={audioRef} preload="auto" playsInline />
 
-      {!ready ? null : screen === "home" ? (
-        <Home items={homeItems} onOpen={openItem} onSetup={() => setScreen("setup")} />
+      {!ready || !saved ? null : screen === "home" ? (
+        cards && <Home cards={cards} onOpen={openItem} onUnwrap={unwrapSurprise} onSetup={() => setScreen("setup")} />
       ) : screen === "playing" ? (
         <Playing
           now={now}
@@ -367,21 +462,24 @@ export function TeoApp() {
           onHome={goHome}
         />
       ) : (
-        saved && (
-          <Setup
-            settings={saved.settings}
-            onChange={(patch) => {
-              commit((s) => {
-                s.settings = { ...s.settings, ...patch };
-              });
-              if (patch.slots) patch.slots.forEach((id) => fetchFeed(id).then(() => setFeedsVersion((v) => v + 1)));
-            }}
-            onDone={() => {
-              listened.current.seconds = 0;
-              setScreen("home");
-            }}
-          />
-        )
+        <Setup
+          saved={saved}
+          onChange={(patch) => {
+            commit((s) => {
+              s.settings = { ...s.settings, ...patch };
+            });
+          }}
+          onDone={() => {
+            listened.current.seconds = 0;
+            // A show switched off may be on a card: deal again only if so.
+            const s = savedRef.current;
+            if (s?.cards && [s.cards.newPick, s.cards.surprise].some((id) => s.settings.off.includes(id))) {
+              s.cards = undefined;
+            }
+            freshenHome();
+            setScreen("home");
+          }}
+        />
       )}
     </main>
   );

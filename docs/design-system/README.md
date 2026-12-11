@@ -57,14 +57,14 @@ Three icons, all 24×24, rounded caps and joins, drawn in `currentColor`: **home
 | CoverArt | everywhere | in code (`Cover.tsx`) |
 | ProgressBar | home cards, playing, autostart | in code (`.bar`) |
 | ContinueCard | home, top | in code as `.home-item` |
-| NewPickCard | home, middle | new (sessions spec) |
-| SurpriseCard | home, bottom | new (sessions spec) |
+| NewPickCard | home, middle | in code (`.home-item.is-new` in `Home.tsx`) |
+| SurpriseCard | home, bottom | in code (`Surprise.tsx`) |
 | HoldToOpen | home greeting | in code (`Home.tsx`) |
 | HomeButton, PlayPauseButton | playing | in code (`Playing.tsx`) |
 | LoadingAndError | playing | in code |
-| HomeScreen, PlayingScreen | screen layouts | home changes with the spec |
-| SessionHistory | setup, top | new (sessions spec) |
-| ShowSwitch | setup library | new, replaces the two-slot picker |
+| HomeScreen, PlayingScreen | screen layouts | in code |
+| SessionHistory | setup, top | in code (`.history` in `Setup.tsx`) |
+| ShowSwitch | setup library | in code (`.show-toggle` in `Setup.tsx`) |
 | Toggle, SettingsRow | setup | in code |
 
 ## Accessibility

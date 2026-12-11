@@ -43,3 +43,14 @@ test("next episode", () => {
   assert.equal(nextEpisode(feed, "c1")?.id, "c2");
   assert.equal(nextEpisode(feed, "c3"), undefined);
 });
+
+test("next unfinished episode skips heard ones and wraps, never repeats the current one", async () => {
+  const { nextUnfinished } = await import("../lib/store.ts");
+  const s = fresh();
+  assert.equal(nextUnfinished(s, feed, "c1")?.id, "c2");
+  s.pos[posKey("oz", "c2")] = { t: 0, d: 600, done: true, at: 1 };
+  assert.equal(nextUnfinished(s, feed, "c1")?.id, "c3");
+  assert.equal(nextUnfinished(s, feed, "c3")?.id, "c1");
+  s.pos[posKey("oz", "c1")] = { t: 0, d: 600, done: true, at: 1 };
+  assert.equal(nextUnfinished(s, feed, "c3"), undefined);
+});
