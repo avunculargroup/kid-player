@@ -1,0 +1,77 @@
+/* Teo player — generated from tokens.json (preview helper; the app reads app/globals.css) */
+:root,[data-theme="night"]{
+  --surface: #161a2e;
+  --surface-raised: #262b45;
+  --track: #2a2f4a;
+  --ink: #f4efe6;
+  --ink-muted: #a9afc6;
+  --ink-dim: #9aa0b8;
+  --accent: #ffb347;
+  --on-accent: #161a2e;
+  --accent-strong: #ffb347;
+  --positive: #2e7d5b;
+  --control-off: #4a5070;
+  --knob: #ffffff;
+  --scrim: rgba(22, 26, 46, 0.78);
+  --on-scrim: #ffffff;
+  --gift-paper: var(--accent);
+  --gift-ribbon: #d9622b;
+  --gift-dot: #ffcb80;
+  --cover-tint-1: #f2b84b;
+  --cover-tint-2: #3e8e8f;
+  --cover-tint-3: #b9483a;
+  --cover-tint-4: #5e50a8;
+  --cover-tint-5: #e07a5f;
+  --cover-tint-6: #2f6f9e;
+  --cover-tint-7: #3f8a52;
+  --cover-tint-8: #8a6a35;
+  --shadow-cover: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --shadow-cover-small: 0 2px 8px rgba(0, 0, 0, 0.15);
+  --shadow-play: 0 8px 24px rgba(255, 179, 71, 0.25);
+}
+[data-theme="paper"]{
+  --surface: #f4f1ea;
+  --surface-raised: #ffffff;
+  --track: #e6e2d8;
+  --ink: #1e2236;
+  --ink-muted: #565b70;
+  --ink-dim: #565b70;
+  --accent-strong: #d9622b;
+  --control-off: #8c877b;
+}
+:root{
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --radius-md: 16px;
+  --radius-lg: 28px;
+  --radius-pill: 999px;
+  --target-kid: 64px;
+  --target-parent: 44px;
+  --play-button: 120px;
+  --cover-home-max: 320px;
+  --cover-playing-max: 360px;
+  --surprise-height: 112px;
+  --bar: 8px;
+  --bar-thick: 10px;
+  --app-max: 520px;
+  --dur-press: 120ms;
+  --dur-press-card: 150ms;
+  --dur-fade: 200ms;
+  --dur-progress: 400ms;
+  --dur-spin: 900ms;
+  --dur-hold-hint: 500ms;
+  --dur-hold: 2000ms;
+  --dur-unwrap: 1500ms;
+  --dur-autostart: 3000ms;
+  --ease-gentle: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-pop: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --ease-linear: linear;
+  --font-rounded: Nunito, ui-rounded, system-ui, sans-serif;
+}

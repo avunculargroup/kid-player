@@ -1,0 +1,15 @@
+<!-- @dsCard group="Teo" height=120 subtitle="Press and hold Bonjour Teo for 2 s" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../bundle.css"><title>Hold to open</title></head>
+<body>
+<div class="demo" style="justify-content:center"><div class="greeting-wrap"><button class="greeting" id="g" aria-label="Bonjour Teo. Parents: press and hold for two seconds to open setup">Bonjour Teo</button><div class="hold-track" id="t"><div class="hold-fill" id="f"></div></div></div></div><p class="demo-note" id="n" style="text-align:center;margin:0">hold it</p>
+<script>
+var g=document.getElementById('g'),t=document.getElementById('t'),f=document.getElementById('f'),n=document.getElementById('n'),timer=null;
+function stop(){clearInterval(timer);timer=null;t.classList.remove('show');f.style.width='0';}
+g.addEventListener('pointerdown',function(){stop();var t0=Date.now();timer=setInterval(function(){var x=(Date.now()-t0)/2000;if(x>=1){stop();n.textContent='setup opens';setTimeout(function(){n.textContent='hold it'},1200);}else if(x>=0.25){t.classList.add('show');f.style.width=(x*100)+'%';}},40);});
+['pointerup','pointerleave','pointercancel'].forEach(function(e){g.addEventListener(e,stop)});
+g.addEventListener('contextmenu',function(e){e.preventDefault()});
+</script>
+</body>
+</html>
