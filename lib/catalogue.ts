@@ -165,8 +165,6 @@ export const CATALOGUE: CatalogueItem[] = [
     cover: "https://archive.org/services/img/peterpan_0801_librivox" },
 ];
 
-export const DEFAULT_SLOTS: [string, string] = ["oli", "circle"];
-
 export function findItem(id: string): CatalogueItem | undefined {
   return CATALOGUE.find((i) => i.id === id);
 }

@@ -258,10 +258,18 @@ button:focus-visible {
   flex-direction: column;
   justify-content: center;
   gap: var(--space-7);
+  /* Two covers and the present must always fit on screen without scrolling:
+     the greeting, the present with its bar, two bars and the gaps take about 342px. */
+  --card-w: min(78vw, var(--cover-home-max), calc((100dvh - 342px) / 2));
+}
+@media (max-height: 700px) {
+  .home-covers {
+    gap: var(--space-5);
+    --card-w: min(78vw, var(--cover-home-max), calc((100dvh - 318px) / 2));
+  }
 }
 .home-item {
-  /* Two covers must always fit on screen, small phones included. */
-  width: min(78vw, var(--cover-home-max), calc((100dvh - 170px) / 2 - 20px));
+  width: var(--card-w);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -269,6 +277,171 @@ button:focus-visible {
 }
 .home-item:active {
   transform: scale(0.97);
+}
+/* New pick he hasn't heard: no bar. The row keeps its height so the covers line up. */
+.home-item.is-new .bar {
+  background: transparent;
+}
+
+/* ---------- Surprise me: a wrapped present ---------- */
+.surprise-wrap {
+  width: var(--card-w);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.surprise {
+  position: relative;
+  width: 100%;
+  height: var(--surprise-height);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-cover);
+  background: var(--surface-raised);
+  transition: transform var(--dur-press-card) var(--ease-gentle);
+}
+.surprise:active {
+  transform: scale(0.97);
+}
+.surprise .gift,
+.surprise .reveal {
+  position: absolute;
+  inset: 0;
+}
+.surprise .gift svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.gift-paper {
+  fill: var(--gift-paper);
+}
+.gift-dot {
+  fill: var(--gift-dot);
+}
+.gift-ribbon {
+  fill: var(--gift-ribbon);
+}
+.surprise .reveal {
+  opacity: 0;
+  overflow: hidden;
+}
+.surprise .reveal .cover {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  aspect-ratio: auto;
+  border-radius: 0;
+  box-shadow: none;
+}
+.surprise .reveal .cover-fallback {
+  font-size: 22px;
+  line-height: 26px;
+  padding: 0 22%;
+}
+.surprise .bow-tag {
+  position: absolute;
+  left: 12px;
+  top: 10px;
+  width: 44px;
+  height: 35px;
+  opacity: 0;
+}
+/* unwrap: anticipation wiggle, ribbons off, bow pops, paper parts, cover settles (1.5 s) */
+.surprise.unwrapping .gift-wrap {
+  animation: tp-wiggle 300ms var(--ease-gentle) both;
+  transform-origin: 50% 60%;
+  transform-box: fill-box;
+}
+.surprise.unwrapping .ribbon-v {
+  animation: tp-ribbon-v 500ms var(--ease-gentle) 300ms both;
+}
+.surprise.unwrapping .ribbon-h {
+  animation: tp-ribbon-h 500ms var(--ease-gentle) 300ms both;
+}
+.surprise.unwrapping .bow {
+  animation: tp-bow 500ms var(--ease-pop) 300ms both;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.surprise.unwrapping .paper-l {
+  animation: tp-part-l 700ms var(--ease-gentle) 800ms both;
+}
+.surprise.unwrapping .paper-r {
+  animation: tp-part-r 700ms var(--ease-gentle) 800ms both;
+}
+.surprise.unwrapping .reveal {
+  animation: tp-reveal 700ms var(--ease-gentle) 800ms both;
+}
+.surprise.revealed .reveal,
+.surprise.revealed .bow-tag {
+  opacity: 1;
+}
+@keyframes tp-wiggle {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  33% {
+    transform: rotate(-1.5deg);
+  }
+  66% {
+    transform: rotate(1.5deg);
+  }
+}
+@keyframes tp-ribbon-v {
+  to {
+    transform: translateY(-120%);
+  }
+}
+@keyframes tp-ribbon-h {
+  to {
+    transform: translateX(110%);
+  }
+}
+@keyframes tp-bow {
+  40% {
+    transform: translateY(-14px) scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-60px) scale(0.6);
+    opacity: 0;
+  }
+}
+@keyframes tp-part-l {
+  to {
+    transform: translateX(-52%);
+    opacity: 0;
+  }
+}
+@keyframes tp-part-r {
+  to {
+    transform: translateX(52%);
+    opacity: 0;
+  }
+}
+@keyframes tp-reveal {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+/* after the reveal, a bar fills over 3 s, then the story starts */
+.autostart {
+  transition: opacity var(--dur-fade);
+}
+.autostart .bar-fill {
+  width: 0;
+  transition: none;
+}
+.autostart.run .bar-fill {
+  width: 100%;
+  transition: width var(--dur-autostart) var(--ease-linear);
 }
 
 /* ---------- playing ---------- */
@@ -426,54 +599,137 @@ button:focus-visible {
   font-weight: 800;
   color: var(--ink);
 }
-.slots {
-  display: flex;
-  gap: 18px;
-  justify-content: center;
-}
-.slot {
-  width: 130px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: 14px;
-  font-weight: 800;
-  color: var(--ink);
-}
-.slot .cover {
-  outline: 3px solid transparent;
-  outline-offset: 4px;
-}
-.slot.active .cover {
-  outline-color: var(--accent-strong);
-}
 .library {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-3);
 }
-.lib-item {
+/* A library tile that is also an on/off switch for "can appear on Teo's home screen". */
+.show-toggle {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
   min-width: 0;
   font-size: 12px;
+  line-height: 16px;
   font-weight: 700;
   color: var(--ink);
   text-align: left;
 }
-.lib-item span {
+.show-toggle .name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.show-toggle .state {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink-muted);
+}
+.show-toggle .on-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--positive);
+  flex-shrink: 0;
+}
+.show-toggle.off .cover {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+.show-toggle.off .name {
+  color: var(--ink-muted);
+  text-decoration: line-through;
+}
+.show-toggle.off .on-dot {
+  background: var(--control-off);
+}
+
+/* session history */
+.total {
+  margin: 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.total small,
+.empty {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.empty {
+  margin: 0;
+  font-size: 13px;
+}
+.history {
+  background: var(--surface-raised);
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-4);
+}
+.history .row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: 10px 0;
+}
+.history .when {
+  font-size: 15px;
+  font-weight: 700;
+}
+.history .when small {
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.history .shows {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--ink-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.lib-item .cover {
-  outline: 2px solid transparent;
-  outline-offset: 2px;
+.history .mins {
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
-.lib-item.in-slot .cover {
-  outline-color: var(--ink);
+.history .live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--positive);
+  font-weight: 800;
+}
+.history .live::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--positive);
+}
+.history .meter {
+  grid-column: 1 / -1;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--track);
+  overflow: hidden;
+}
+.history .meter i {
+  display: block;
+  height: 100%;
+  background: var(--accent-strong);
+  border-radius: var(--radius-pill);
 }
 .settings-card {
   margin-top: var(--space-2);
@@ -545,11 +801,35 @@ button:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   .home-item:active,
-  .big-btn:active {
+  .big-btn:active,
+  .surprise:active {
     transform: none;
+  }
+  .surprise.unwrapping .gift {
+    animation: tp-fade-out 300ms linear both;
+  }
+  .surprise.unwrapping .gift * {
+    animation: none !important;
+  }
+  .surprise.unwrapping .reveal {
+    animation: tp-reveal-flat 300ms linear both;
   }
   .bar-fill,
   .toggle {
     transition: none;
+  }
+}
+
+@keyframes tp-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes tp-reveal-flat {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }

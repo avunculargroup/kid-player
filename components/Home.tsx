@@ -3,16 +3,27 @@
 import { useEffect, useRef, useState } from "react";
 import type { CatalogueItem } from "@/lib/catalogue";
 import { Cover } from "./Cover";
+import { Surprise } from "./Surprise";
+
+export interface HomeCards {
+  /** Top: what he was listening to (or, on the very first day, a second new pick). */
+  cont: { item: CatalogueItem; pct: number; isNew: boolean };
+  /** Middle: one show he isn't in the middle of. */
+  newPick: { item: CatalogueItem; heard: boolean };
+  surprise: { item: CatalogueItem; revealed: boolean };
+}
 
 const HOLD_MS = 2000;
 
 export function Home({
-  items,
+  cards,
   onOpen,
+  onUnwrap,
   onSetup,
 }: {
-  items: { item: CatalogueItem; pct: number }[];
+  cards: HomeCards;
   onOpen: (id: string) => void;
+  onUnwrap: (id: string) => void;
   onSetup: () => void;
 }) {
   // Parents press and hold "Bonjour Teo" for 2 seconds to open setup.
@@ -58,14 +69,32 @@ export function Home({
       </div>
 
       <div className="home-covers">
-        {items.map(({ item, pct }, i) => (
-          <button key={`${item.id}-${i}`} className="home-item" onClick={() => onOpen(item.id)} aria-label={`Play ${item.title}`}>
-            <Cover item={item} />
-            <div className="bar">
-              <div className="bar-fill" style={{ width: `${pct}%` }} />
-            </div>
-          </button>
-        ))}
+        <button
+          className={`home-item${cards.cont.isNew ? " is-new" : ""}`}
+          onClick={() => onOpen(cards.cont.item.id)}
+          aria-label={`Play ${cards.cont.item.title}`}
+        >
+          <Cover item={cards.cont.item} />
+          <div className="bar">
+            <div className="bar-fill" style={{ width: `${cards.cont.pct}%` }} />
+          </div>
+        </button>
+        <button
+          className={`home-item${cards.newPick.heard ? "" : " is-new"}`}
+          onClick={() => onOpen(cards.newPick.item.id)}
+          aria-label={`Play ${cards.newPick.item.title}`}
+        >
+          <Cover item={cards.newPick.item} />
+          <div className="bar">
+            <div className="bar-fill" style={{ width: cards.newPick.heard ? "100%" : "0%" }} />
+          </div>
+        </button>
+        <Surprise
+          item={cards.surprise.item}
+          revealed={cards.surprise.revealed}
+          onUnwrap={() => onUnwrap(cards.surprise.item.id)}
+          onPlay={() => onOpen(cards.surprise.item.id)}
+        />
       </div>
     </section>
   );
