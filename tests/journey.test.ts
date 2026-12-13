@@ -25,10 +25,12 @@ const started = (mutate?: (s: Saved) => void) => {
 };
 const town = (id: string) => ROUTE.find((t) => t.id === id)!;
 
-test("every French show has exactly one town, and every town's show is French", () => {
-  const fr = CATALOGUE.filter((c) => c.lang === "FR").map((c) => c.id).sort();
-  assert.deepEqual(ROUTE.map((t) => t.show).sort(), fr);
+test("every town holds a different French show; French shows with no town are never locked", () => {
+  const shows = ROUTE.map((t) => t.show);
+  assert.equal(new Set(shows).size, shows.length);
   for (const t of ROUTE) assert.equal(findItem(t.show)?.lang, "FR");
+  const s = started();
+  for (const c of CATALOGUE) if (c.lang === "FR" && !shows.includes(c.id)) assert.ok(!isLocked(s, c.id));
   assert.equal(LOOP_KM, 3625);
 });
 
