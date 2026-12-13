@@ -38,3 +38,10 @@ test("upgrades http audio and plays serials from episode 1", () => {
   assert.equal(f.episodes[0].audio, "https://a/1.mp3");
   assert.equal(f.episodes[1].id, "ep-2");
 });
+
+test("skips promo clips and trailers under a minute", () => {
+  const promo = `<item><title>Retrouvez tous les épisodes sur l'appli Radio France</title>
+<enclosure url="https://a/promo.mp3" type="audio/mpeg"/><itunes:duration>00:00:12</itunes:duration></item>`;
+  const f = parseFeed(xml.replace("<item><title>No audio", promo + "<item><title>No audio"));
+  assert.deepEqual(f.episodes.map((e) => e.id), ["ep-2", "https://a/1.mp3"]);
+});

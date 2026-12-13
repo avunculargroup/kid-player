@@ -18,6 +18,8 @@ export interface Feed {
 }
 
 const MAX_EPISODES = 150;
+/** Items shorter than this are promos and trailers ("Retrouvez tous les épisodes sur l'appli…"), not episodes. */
+const MIN_EPISODE_S = 60;
 
 const parser = new XMLParser({
   ignoreAttributes: false,
@@ -88,12 +90,14 @@ export function parseFeed(xml: string, opts: { oldestFirst?: boolean } = {}): Fe
     if (!audio) continue;
     const type = attr(it.enclosure, "type") ?? "";
     if (type && !type.startsWith("audio") && !/\.(mp3|m4a|aac|ogg)(\?|$)/i.test(audio)) continue;
+    const duration = parseDuration(it["itunes:duration"]);
+    if (duration > 0 && duration < MIN_EPISODE_S) continue;
     const title = decodeEntities(text(it["itunes:title"]) || text(it.title) || "Episode");
     episodes.push({
       id: text(it.guid) || audio,
       title,
       audio,
-      duration: parseDuration(it["itunes:duration"]),
+      duration,
       image: https(attr(it["itunes:image"], "href")),
       published: text(it.pubDate) || undefined,
     });
