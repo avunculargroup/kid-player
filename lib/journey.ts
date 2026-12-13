@@ -50,8 +50,13 @@ export const ROUTE: Town[] = [
 ];
 
 export interface Journey {
-  /** Seconds of French heard since the journey began. km = frenchS / S_PER_KM. */
+  /** Where Teo is along the road, in seconds of French (1 km = S_PER_KM). Includes the start-up head start. */
   frenchS: number;
+  /**
+   * The head start given on day one, so his marker begins at the last open town.
+   * Not real listening, so it is left out of the km he is shown.
+   */
+  baseS?: number;
   /** Town ids reached, in the order he reached them. Never shrinks. */
   arrived: string[];
   /** frenchS at the start of the current leg. */
@@ -103,7 +108,11 @@ function currentLeg(s: Saved): { prev: Town; next?: Town } {
 
 /** Start the journey on first load: the first towns are open, and so is every French show he has played. */
 export function initJourney(s: Saved, now: number) {
-  if (s.journey) return;
+  if (s.journey) {
+    // Journeys started before baseS existed counted the head start as km travelled.
+    if (s.journey.baseS === undefined) s.journey.baseS = s.journey.legStartS;
+    return;
+  }
   const arrived = ROUTE.slice(0, START_TOWNS).map((t) => t.id);
   for (const id of Object.keys(s.played)) {
     const t = townOfShow(id);
@@ -115,6 +124,7 @@ export function initJourney(s: Saved, now: number) {
   const startS = roadKm(ROUTE[0], prev) * S_PER_KM;
   s.journey.frenchS = startS;
   s.journey.legStartS = startS;
+  s.journey.baseS = startS;
 }
 
 /**
@@ -149,6 +159,7 @@ export interface TownView {
 }
 
 export interface JourneyView {
+  /** Km of French he has really listened to. */
   km: number;
   loopKm: number;
   /** Every town on the road, in route order. */
@@ -179,7 +190,7 @@ export function journeyView(s: Saved): JourneyView | undefined {
     return { town, state: open ? "open" : town === next ? "next" : "locked", away };
   });
   return {
-    km: Math.floor(j.frenchS / S_PER_KM),
+    km: Math.max(0, Math.floor((j.frenchS - (j.baseS ?? 0)) / S_PER_KM)),
     loopKm: LOOP_KM,
     towns,
     prev,
