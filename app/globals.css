@@ -252,34 +252,60 @@ button:focus-visible {
   height: 100%;
   background: var(--ink-dim);
 }
-.home-covers {
-  flex: 1;
+/* One scrolling shelf of every show a parent left on: what played last big on top,
+   then every show in a two-column grid, grouped by language. Tiles never move around. */
+.shelf {
+  width: 100%;
   display: flex;
   flex-direction: column;
+  gap: var(--space-6);
+  padding-bottom: var(--space-8);
+}
+.shelf-continue {
+  display: flex;
   justify-content: center;
-  gap: var(--space-7);
-  /* Two covers and the present must always fit on screen without scrolling:
-     the greeting, the present with its bar, two bars and the gaps take about 342px. */
-  --card-w: min(78vw, var(--cover-home-max), calc((100dvh - 342px) / 2));
 }
-@media (max-height: 700px) {
-  .home-covers {
-    gap: var(--space-5);
-    --card-w: min(78vw, var(--cover-home-max), calc((100dvh - 318px) / 2));
-  }
-}
-.home-item {
-  width: var(--card-w);
+.shelf-group {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+.shelf-heading {
+  margin: 0;
+  padding-left: var(--space-1);
+  color: var(--ink-dim);
+  font-size: 18px;
+  font-weight: 800;
+}
+.shelf-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5) var(--space-4);
+}
+.shelf-item {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
   transition: transform var(--dur-press-card) var(--ease-gentle);
 }
-.home-item:active {
+.shelf-item-big {
+  width: min(72vw, 260px);
+  gap: var(--space-3);
+}
+.shelf-item:active {
   transform: scale(0.97);
 }
-/* New pick he hasn't heard: no bar. The row keeps its height so the covers line up. */
-.home-item.is-new .bar {
+.shelf-grid .cover {
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-cover-small);
+}
+.shelf-grid .cover-fallback {
+  font-size: clamp(0.9rem, 4.5vw, 1.2rem);
+}
+/* Not started yet: no bar. The row keeps its height so the covers line up. */
+.shelf-item.is-new .bar {
   background: transparent;
 }
 
@@ -800,7 +826,7 @@ button:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-item:active,
+  .shelf-item:active,
   .big-btn:active,
   .surprise:active {
     transform: none;

@@ -1,30 +1,28 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CatalogueItem } from "@/lib/catalogue";
+import { LANG_NAME, type Shelf } from "@/lib/shelf";
 import { Cover } from "./Cover";
-import { Surprise } from "./Surprise";
-
-export interface HomeCards {
-  /** Top: what he was listening to (or, on the very first day, a second new pick). */
-  cont: { item: CatalogueItem; pct: number; isNew: boolean };
-  /** Middle: one show he isn't in the middle of. */
-  newPick: { item: CatalogueItem; heard: boolean };
-  surprise: { item: CatalogueItem; revealed: boolean };
-}
 
 const HOLD_MS = 2000;
 
+/** Where the list was scrolled to, so coming back from a story lands on the same tiles. */
+let lastScrollY = 0;
+
 export function Home({
-  cards,
+  shelf,
+  progress,
   onOpen,
-  onUnwrap,
   onSetup,
+  onSeen,
 }: {
-  cards: HomeCards;
+  shelf: Shelf;
+  progress: (id: string) => number;
   onOpen: (id: string) => void;
-  onUnwrap: (id: string) => void;
   onSetup: () => void;
+  /** A tile scrolled into view: get its show ready so a tap starts straight away. */
+  onSeen: (id: string) => void;
 }) {
   // Parents press and hold "Bonjour Teo" for 2 seconds to open setup.
   // The bar only appears after half a second, so a quick tap shows nothing.
@@ -49,6 +47,54 @@ export function Home({
   };
   useEffect(() => stop, []);
 
+  // Keep the scroll position between visits to home.
+  useLayoutEffect(() => {
+    window.scrollTo(0, lastScrollY);
+    const onScroll = () => (lastScrollY = window.scrollY);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Warm feeds for tiles as they come on screen (not all 40-odd at once).
+  const listRef = useRef<HTMLDivElement>(null);
+  const seen = useRef(onSeen);
+  seen.current = onSeen;
+  useEffect(() => {
+    const root = listRef.current;
+    if (!root || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          const id = (e.target as HTMLElement).dataset.id;
+          if (id) seen.current(id);
+          io.unobserve(e.target);
+        }
+      },
+      { rootMargin: "200px 0px" },
+    );
+    root.querySelectorAll("[data-id]").forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [shelf]);
+
+  const tile = (item: CatalogueItem, big = false) => {
+    const pct = progress(item.id);
+    return (
+      <button
+        key={item.id}
+        data-id={item.id}
+        className={`shelf-item${big ? " shelf-item-big" : ""}${pct ? "" : " is-new"}`}
+        onClick={() => onOpen(item.id)}
+        aria-label={`Play ${item.title}`}
+      >
+        <Cover item={item} badge={big} />
+        <div className="bar">
+          <div className="bar-fill" style={{ width: `${pct}%` }} />
+        </div>
+      </button>
+    );
+  };
+
   return (
     <section className="home">
       <div className="greeting-wrap">
@@ -68,33 +114,14 @@ export function Home({
         </div>
       </div>
 
-      <div className="home-covers">
-        <button
-          className={`home-item${cards.cont.isNew ? " is-new" : ""}`}
-          onClick={() => onOpen(cards.cont.item.id)}
-          aria-label={`Play ${cards.cont.item.title}`}
-        >
-          <Cover item={cards.cont.item} />
-          <div className="bar">
-            <div className="bar-fill" style={{ width: `${cards.cont.pct}%` }} />
-          </div>
-        </button>
-        <button
-          className={`home-item${cards.newPick.heard ? "" : " is-new"}`}
-          onClick={() => onOpen(cards.newPick.item.id)}
-          aria-label={`Play ${cards.newPick.item.title}`}
-        >
-          <Cover item={cards.newPick.item} />
-          <div className="bar">
-            <div className="bar-fill" style={{ width: cards.newPick.heard ? "100%" : "0%" }} />
-          </div>
-        </button>
-        <Surprise
-          item={cards.surprise.item}
-          revealed={cards.surprise.revealed}
-          onUnwrap={() => onUnwrap(cards.surprise.item.id)}
-          onPlay={() => onOpen(cards.surprise.item.id)}
-        />
+      <div className="shelf" ref={listRef}>
+        {shelf.cont && <div className="shelf-continue">{tile(shelf.cont, true)}</div>}
+        {shelf.groups.map((g) => (
+          <section key={g.lang} className="shelf-group" aria-label={LANG_NAME[g.lang]}>
+            <h2 className="shelf-heading">{LANG_NAME[g.lang]}</h2>
+            <div className="shelf-grid">{g.shows.map((c) => tile(c))}</div>
+          </section>
+        ))}
       </div>
     </section>
   );

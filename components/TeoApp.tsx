@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CATALOGUE, findItem } from "@/lib/catalogue";
-import { continueItem, refreshHome, relatedShow, tick } from "@/lib/session";
+import { refreshHome, relatedShow, tick } from "@/lib/session";
+import { homeShelf, showProgress } from "@/lib/shelf";
 import type { Episode } from "@/lib/feed";
 import {
   cachedFeed,
@@ -16,7 +16,7 @@ import {
   type Saved,
   type ShowFeed,
 } from "@/lib/store";
-import { Home, type HomeCards } from "./Home";
+import { Home } from "./Home";
 import { Playing } from "./Playing";
 import { Setup } from "./Setup";
 
@@ -34,8 +34,6 @@ const FADE_MS = 8000;
 const BROKEN_WAIT_MS = 10_000;
 /** After this many broken episodes in a row (no internet, most likely), stop trying. */
 const MAX_BROKEN = 3;
-/** One second of silence, played muted from Teo's tap on Surprise me so the phone lets the story start on its own afterwards. */
-const SILENCE = "/silence.wav";
 
 export function TeoApp() {
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -55,7 +53,6 @@ export function TeoApp() {
   const [loading, setLoading] = useState(false);
   const [time, setTime] = useState({ t: 0, d: 0 });
   const [error, setError] = useState<string | null>(null);
-  const [, setFeedsVersion] = useState(0);
 
   // ---------- saved state ----------
   const commit = useCallback((mutate: (s: Saved) => void) => {
@@ -86,10 +83,9 @@ export function TeoApp() {
     [commit],
   );
 
-  /** Warm the shows on the home screen so a tap starts playback instantly. */
+  /** Warm what played last so a tap on the big tile starts playback instantly. Other tiles warm as they scroll into view. */
   const warmHome = useCallback((s: Saved) => {
-    const ids = [continueItem(s), s.cards?.newPick, s.cards?.surprise].filter(Boolean) as string[];
-    ids.forEach((id) => fetchFeed(id).then(() => setFeedsVersion((v) => v + 1)));
+    if (s.lastItem) fetchFeed(s.lastItem);
   }, []);
 
   /** Home is about to show: if the last session ended 30+ minutes ago, close it and deal new cards. */
@@ -215,26 +211,6 @@ export function TeoApp() {
     freshenHome();
     setScreen("home");
   }, [freshenHome]);
-
-  /** Surprise me was tapped: unlock audio from the tap itself, get the show ready, remember it's unwrapped. */
-  const unwrapSurprise = useCallback(
-    (itemId: string) => {
-      const a = audioRef.current;
-      if (a) {
-        if (!a.src) a.src = SILENCE;
-        a.muted = true;
-        a.play()
-          .then(() => a.pause())
-          .catch(() => {})
-          .finally(() => (a.muted = false));
-      }
-      fetchFeed(itemId);
-      commit((s) => {
-        if (s.cards) s.cards.revealed = true;
-      });
-    },
-    [commit],
-  );
 
   /**
    * Keep going with no input: the next episode he hasn't heard, and when the show has nothing left,
@@ -426,31 +402,18 @@ export function TeoApp() {
   }, []);
 
   // ---------- render ----------
-  const pctFor = (id: string) => {
-    const st = saved;
-    const feed = ready ? cachedFeed(id) : undefined;
-    if (!st || !feed) return 0;
-    const ep = chooseEpisode(st, feed);
-    const p = ep && st.pos[posKey(id, ep.id)];
-    return p && p.d ? Math.min(100, (p.t / p.d) * 100) : 0;
-  };
-  const show = (id?: string) => (id && findItem(id)) || CATALOGUE[0];
-  let cards: HomeCards | null = null;
-  if (saved?.cards) {
-    const contId = continueItem(saved) ?? saved.cards.newPick;
-    cards = {
-      cont: { item: show(contId), pct: saved.lastItem ? pctFor(contId) : 0, isNew: !saved.lastItem },
-      newPick: { item: show(saved.cards.newPick), heard: !!saved.played[saved.cards.newPick] },
-      surprise: { item: show(saved.cards.surprise), revealed: saved.cards.revealed },
-    };
-  }
-
   return (
     <main className={`app app-${screen}`}>
       <audio ref={audioRef} preload="auto" playsInline />
 
       {!ready || !saved ? null : screen === "home" ? (
-        cards && <Home cards={cards} onOpen={openItem} onUnwrap={unwrapSurprise} onSetup={() => setScreen("setup")} />
+        <Home
+          shelf={homeShelf(saved)}
+          progress={(id) => showProgress(saved, id)}
+          onOpen={openItem}
+          onSetup={() => setScreen("setup")}
+          onSeen={(id) => fetchFeed(id)}
+        />
       ) : screen === "playing" ? (
         <Playing
           now={now}

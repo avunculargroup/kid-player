@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "A calm audio player for Teo: two pictures, tap one, it plays.",
+  "description": "A calm audio player for Teo: his shows as big pictures, tap one, it plays.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
