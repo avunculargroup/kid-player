@@ -11,7 +11,8 @@ test("ids are unique and every item has an https feed and cover", () => {
   }
 });
 
-test("French and English are balanced", () => {
+test("there is at least as much French as English", () => {
+  // French was balanced with English until 13 Dec 2026, when Chris asked for 25 more French items.
   const n = (l: string) => CATALOGUE.filter((c) => c.lang === l).length;
-  assert.equal(n("FR"), n("EN"));
+  assert.ok(n("FR") >= n("EN"));
 });
