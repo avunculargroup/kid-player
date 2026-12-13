@@ -40,7 +40,7 @@ test("the journey starts with the first towns open and the marker in the last of
   const v = journeyView(s)!;
   assert.equal(v.prev.id, "nantes");
   assert.equal(v.next?.id, "larochelle");
-  assert.equal(v.km, 135 + 250 + 180);
+  assert.equal(v.km, 0, "the head start to Nantes is not km he listened to");
   assert.equal(v.leftKm, 140);
   assert.equal(v.openCount, START_TOWNS);
 });
@@ -106,12 +106,13 @@ test("locked shows are hidden from home and never picked or autoplayed", () => {
 
 test("switching the journey off shows every show again and keeps the km", () => {
   const s = started();
+  addFrenchSeconds(s, "oli", 60);
   s.settings.journey = false;
   assert.equal(availableShows(s).length, CATALOGUE.length);
   assert.equal(homeShelf(s).locked, 0);
   assert.equal(addFrenchSeconds(s, "oli", 600).length, 0);
   s.settings.journey = true;
-  assert.equal(journeyView(s)!.km, 135 + 250 + 180);
+  assert.equal(journeyView(s)!.km, 10);
 });
 
 test("no journey yet (old saved state): nothing is locked", () => {
@@ -144,4 +145,14 @@ test("after the last town, nothing is locked and there is no next town", () => {
   assert.equal(v.next, undefined);
   assert.equal(v.openCount, ROUTE.length);
   assert.equal(homeShelf(s).locked, 0);
+});
+
+test("a journey saved before the fix stops counting the head start as km", () => {
+  const s = started();
+  delete s.journey!.baseS;
+  addFrenchSeconds(s, "oli", 3 * 60);
+  assert.equal(journeyView(s)!.km, 565 + 30);
+  initJourney(s, 2);
+  assert.equal(journeyView(s)!.km, 30);
+  assert.equal(journeyView(s)!.leftKm, 110);
 });
