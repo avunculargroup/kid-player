@@ -16,13 +16,14 @@ Everything here serves one sentence: **one tap, then nothing to manage.**
 
 ## Principles
 
-1. **One choice per session.** Home offers three cards: Continue, a New pick and Surprise me. After the tap, the only controls are home and play/pause. No skip, seek, next or "up next". Autoplay carries on to the next episode, then a related show.
+1. **Choose, then listen.** Home is a scroll of every show he can play: the last one big at the top, then a grid by language. After the tap, the only controls are home and play/pause. No skip, seek, next or "up next". Autoplay carries on to the next episode, then a related show.
 2. **Pictures, not words.** Teo reads a little, in three languages. Covers carry the meaning; the only words on his screens are "Bonjour Teo" and the FR / EN / ES badge. Labels live in `aria-label`, not on screen.
 3. **Calm by default.** One warm colour (`accent`) on night blue (`surface`). Motion only explains a change (a press, a reveal, time passing) and is never used to attract a tap: no idle animation, shimmer, confetti, sound effects, streaks, stars or rewards.
 4. **Big and forgiving.** Covers are as big as the screen allows (`cover-home-max`). Nothing Teo can tap is smaller than `target-kid` (64px); the play button is `play-button` (120px). No drag, scrub, swipe or long-press on his screens. Tapping the cover does the same as the play button, so a near miss still works.
 5. **Designed for one eye.** With a patch on, depth perception is weaker and the uncovered eye tires. So: high contrast (ink 15:1 on surface), flat shapes that read by size and lightness rather than subtle shadows or 3D, nothing that flashes or moves fast, and a dark surface that doesn't glare.
 6. **Where you are, without asking.** An orange progress bar means "you've been here". Continue is always the top card. Within a session home never changes, so coming back always looks the same.
-7. **Grown-ups behind a quiet door.** Setup opens with a 2-second hold on "Bonjour Teo" (`dur-hold`), with no gear or lock icon. Inside, the theme switches to `paper`, so a parent can tell at a glance which side of the door they are on.
+7. **One calm game: the French map.** Minutes of French move a marker round a map of France (10 km a minute), and each town unlocks a French show. Numbers only go up: no streaks, timers, scores that fall or daily targets. Arrivals are celebrated once, on his next visit home, never over a story. A parent can switch it off in setup. Components: journey card (home), map screen, arrival screen, locked tile.
+8. **Grown-ups behind a quiet door.** Setup opens with a 2-second hold on "Bonjour Teo" (`dur-hold`), with no gear or lock icon. Inside, the theme switches to `paper`, so a parent can tell at a glance which side of the door they are on.
 
 ## Visual foundations
 

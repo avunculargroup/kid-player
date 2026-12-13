@@ -3,6 +3,7 @@
 // story picks up exactly where he stopped.
 
 import type { Episode } from "./feed.ts";
+import type { Journey } from "./journey.ts";
 
 export type TimerMin = 0 | 30 | 60;
 
@@ -11,6 +12,8 @@ export interface Settings {
   offline: boolean;
   /** Show ids a parent has switched off: they never appear on Teo's home screen. */
   off: string[];
+  /** The French map adventure: French minutes move Teo round France and unlock shows. */
+  journey: boolean;
 }
 
 /** One stretch of listening. Ends after 30 minutes with no audio playing. */
@@ -65,6 +68,8 @@ export interface Saved {
   open?: Session;
   /** Closed sessions, newest last, 90 days kept. */
   history: Session[];
+  /** The French map adventure. Created on first load. */
+  journey?: Journey;
 }
 
 export interface ShowFeed {
@@ -82,7 +87,7 @@ const MAX_POSITIONS = 800;
 
 export const DEFAULT_SAVED: Saved = {
   v: 2,
-  settings: { timerMin: 0, offline: false, off: [] },
+  settings: { timerMin: 0, offline: false, off: [], journey: true },
   current: {},
   pos: {},
   langTurn: 0,

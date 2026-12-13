@@ -2,8 +2,10 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CatalogueItem } from "@/lib/catalogue";
+import type { JourneyView } from "@/lib/journey";
 import { LANG_NAME, type Shelf } from "@/lib/shelf";
 import { Cover } from "./Cover";
+import { JourneyCard } from "./JourneyCard";
 
 const HOLD_MS = 2000;
 
@@ -16,6 +18,8 @@ export function Home({
   onOpen,
   onSetup,
   onSeen,
+  journey,
+  onMap,
 }: {
   shelf: Shelf;
   progress: (id: string) => number;
@@ -23,6 +27,9 @@ export function Home({
   onSetup: () => void;
   /** A tile scrolled into view: get its show ready so a tap starts straight away. */
   onSeen: (id: string) => void;
+  /** The French map adventure, when it is on. */
+  journey?: JourneyView;
+  onMap: () => void;
 }) {
   // Parents press and hold "Bonjour Teo" for 2 seconds to open setup.
   // The bar only appears after half a second, so a quick tap shows nothing.
@@ -116,10 +123,19 @@ export function Home({
 
       <div className="shelf" ref={listRef}>
         {shelf.cont && <div className="shelf-continue">{tile(shelf.cont, true)}</div>}
+        {journey && <JourneyCard view={journey} onOpen={onMap} />}
         {shelf.groups.map((g) => (
           <section key={g.lang} className="shelf-group" aria-label={LANG_NAME[g.lang]}>
             <h2 className="shelf-heading">{LANG_NAME[g.lang]}</h2>
-            <div className="shelf-grid">{g.shows.map((c) => tile(c))}</div>
+            <div className="shelf-grid">
+              {g.shows.map((c) => tile(c))}
+              {g.lang === "FR" && journey && shelf.locked > 0 && (
+                <button className="locked-tile" onClick={onMap} aria-label={`${shelf.locked} villes à découvrir. Ouvrir la carte`}>
+                  <b>{shelf.locked}</b>
+                  <span>{shelf.locked > 1 ? "villes à découvrir" : "ville à découvrir"}</span>
+                </button>
+              )}
+            </div>
           </section>
         ))}
       </div>

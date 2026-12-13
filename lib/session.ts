@@ -3,6 +3,7 @@
 // Spec: "Teo's player: sessions and choices spec".
 
 import { CATALOGUE, findItem, type CatalogueItem, type Lang } from "./catalogue.ts";
+import { isLocked } from "./journey.ts";
 import type { Saved, Session } from "./store.ts";
 
 /** A session ends after this long with no audio playing. Only then do the cards change. */
@@ -25,6 +26,11 @@ export function enabledShows(s: Saved): CatalogueItem[] {
   return on.length ? on : CATALOGUE;
 }
 
+/** Shows Teo can play now: switched on, and not waiting in a town on the French map he hasn't reached. */
+export function availableShows(s: Saved): CatalogueItem[] {
+  return enabledShows(s).filter((c) => !isLocked(s, c.id));
+}
+
 const lastAt = (s: Saved, id: string) => s.played[id]?.at ?? 0;
 
 /** The show on the Continue card: what played last, unless a parent switched it off. */
@@ -45,7 +51,7 @@ function pickFresh(list: CatalogueItem[], s: Saved, rng: Rng): CatalogueItem | u
 
 /** A new pick: in the cycle's language, not finished, not the Continue show, not last session's picks. */
 export function pickNew(s: Saved, exclude: string[], rng: Rng): { item?: CatalogueItem; turn: number } {
-  const pool = enabledShows(s).filter((c) => !exclude.includes(c.id));
+  const pool = availableShows(s).filter((c) => !exclude.includes(c.id));
   const unfinished = pool.filter((c) => !s.finished[c.id]);
   for (let k = 0; k < LANG_CYCLE.length; k++) {
     const turn = (s.langTurn + k) % LANG_CYCLE.length;
@@ -58,7 +64,7 @@ export function pickNew(s: Saved, exclude: string[], rng: Rng): { item?: Catalog
 
 /** Surprise me: anything he hasn't heard in 14 days, in another language from the new pick. */
 export function pickSurprise(s: Saved, exclude: string[], avoidLang: Lang | undefined, now: number, rng: Rng): CatalogueItem | undefined {
-  const pool = enabledShows(s).filter((c) => !exclude.includes(c.id));
+  const pool = availableShows(s).filter((c) => !exclude.includes(c.id));
   const stale = pool.filter((c) => now - lastAt(s, c.id) >= SURPRISE_STALE_MS);
   const otherLang = stale.filter((c) => c.lang !== avoidLang);
   const list = otherLang.length ? otherLang : stale;
@@ -140,7 +146,7 @@ export function tick(s: Saved, itemId: string, seconds: number, now: number, rng
  */
 export function relatedShow(s: Saved, fromId: string, now: number): CatalogueItem | undefined {
   const from = findItem(fromId);
-  const pool = enabledShows(s).filter((c) => c.id !== fromId && !s.finished[c.id]);
+  const pool = availableShows(s).filter((c) => c.id !== fromId && !s.finished[c.id]);
   if (!pool.length) return undefined;
   const rank = (c: CatalogueItem) => [
     c.lang === from?.lang ? 0 : 1,

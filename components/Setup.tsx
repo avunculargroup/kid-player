@@ -4,6 +4,7 @@ import { CATALOGUE, type Lang } from "@/lib/catalogue";
 import { GAP_MS, allSessions, fmtDuration, weekTotals } from "@/lib/session";
 import type { Saved, Session, Settings, TimerMin } from "@/lib/store";
 import { Cover } from "./Cover";
+import { journeyView } from "@/lib/journey";
 
 const TIMERS: { v: TimerMin; label: string }[] = [
   { v: 0, label: "Off" },
@@ -65,6 +66,7 @@ export function Setup({
   const sessions = allSessions(saved);
   const week = weekTotals(saved, now);
   const isLive = (x: Session) => x === saved.open && now - x.end < GAP_MS;
+  const trip = journeyView(saved);
   const toggleShow = (id: string) =>
     onChange({ off: settings.off.includes(id) ? settings.off.filter((x) => x !== id) : [...settings.off, id] });
 
@@ -123,6 +125,17 @@ export function Setup({
       ))}
 
       <div className="settings-card">
+        <div className="row">
+          <span>
+            Voyage en France
+            <small>
+              {settings.journey
+                ? `French minutes move Teo round a map; each town unlocks a French show.${trip ? ` ${trip.km.toLocaleString("en-GB")} km, ${trip.openCount} of ${trip.towns.length} towns so far.` : ""}`
+                : "Off: every show is on the home screen. His km and towns are kept."}
+            </small>
+          </span>
+          <Toggle on={settings.journey} label="Voyage en France" onClick={() => onChange({ journey: !settings.journey })} />
+        </div>
         <div className="row">
           <span>Stop gently after</span>
           <button className="chip" onClick={() => onChange({ timerMin: TIMERS[(timerIdx + 1) % TIMERS.length].v })}>
