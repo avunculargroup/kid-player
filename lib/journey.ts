@@ -9,8 +9,6 @@ import type { Saved } from "./store.ts";
 export const KM_PER_MIN = 10;
 /** Seconds of French for 1 km. */
 export const S_PER_KM = 60 / KM_PER_MIN;
-/** How many towns are open on day one, counted from Paris. */
-export const START_TOWNS = 4;
 
 export type LabelSide = "left" | "right" | "below" | "above";
 
@@ -50,21 +48,16 @@ export const ROUTE: Town[] = [
 ];
 
 export interface Journey {
-  /** Where Teo is along the road, in seconds of French (1 km = S_PER_KM). Includes the start-up head start. */
+  /** Seconds of French he has really heard. His place on the road is this many km from Paris (capped at the full loop). */
   frenchS: number;
-  /**
-   * The head start given on day one, so his marker begins at the last open town.
-   * Not real listening, so it is left out of the km he is shown.
-   */
-  baseS?: number;
-  /** Town ids reached, in the order he reached them. Never shrinks. */
+  /** Town ids open, in the order they opened. Never shrinks. */
   arrived: string[];
-  /** frenchS at the start of the current leg. */
-  legStartS: number;
   /** Towns reached but not yet celebrated: shown one by one on the next visit home. */
   pending: string[];
   /** When the journey began (ms). */
   startedAt: number;
+  /** 2: the journey starts in Paris at 0 km. Older saves gave a head start to Nantes and are rebuilt on load. */
+  v?: 2;
 }
 
 const townOfShow = (show: string) => ROUTE.find((t) => t.show === show);
@@ -77,54 +70,51 @@ export function activeRoute(s: Saved): Town[] {
   return ROUTE.filter((t, i) => i === 0 || !s.settings.off.includes(t.show));
 }
 
+/** Road km from Paris to each town, in route order. */
+const FROM_PARIS = ROUTE.map((_, i) => ROUTE.slice(1, i + 1).reduce((a, t) => a + t.km, 0));
+export const LOOP_KM = ROUTE.reduce((a, t) => a + t.km, 0);
+/** Road km from Paris to a town. */
+export const kmFromParis = (t: Town) => FROM_PARIS[ROUTE.indexOf(t)];
+
 /** Road km from town a to town b, going forward round the loop through any towns in between. */
 export function roadKm(a: Town, b: Town): number {
-  const i = ROUTE.indexOf(a), j = ROUTE.indexOf(b);
-  let km = 0;
-  for (let k = i; k !== j; ) {
-    k = (k + 1) % ROUTE.length;
-    km += ROUTE[k].km;
-  }
-  return km;
+  const d = kmFromParis(b) - kmFromParis(a);
+  return d > 0 ? d : d + LOOP_KM;
 }
 
-export const LOOP_KM = ROUTE.reduce((a, t) => a + t.km, 0);
-
-/** A French show that sits in a town he hasn't reached yet. */
+/** A French show that sits in a town he hasn't reached yet. Shows with no town are always open. */
 export function isLocked(s: Saved, showId: string): boolean {
   if (!journeyOn(s)) return false;
   const t = townOfShow(showId);
   return !!t && !s.journey!.arrived.includes(t.id);
 }
 
-/** The town being driven to, and the one the leg starts from. No next town once every town is open. */
-function currentLeg(s: Saved): { prev: Town; next?: Town } {
-  const route = activeRoute(s);
-  const arrived = s.journey?.arrived ?? [];
-  const i = route.findIndex((t) => !arrived.includes(t.id));
-  if (i < 0) return { prev: route[route.length - 1] };
-  return { prev: route[(i - 1 + route.length) % route.length], next: route[i] };
-}
+/** Km from Paris along the road. */
+const roadPos = (j: Journey) => Math.min(LOOP_KM, j.frenchS / S_PER_KM);
 
-/** Start the journey on first load: the first towns are open, and so is every French show he has played. */
-export function initJourney(s: Saved, now: number) {
-  if (s.journey) {
-    // Journeys started before baseS existed counted the head start as km travelled.
-    if (s.journey.baseS === undefined) s.journey.baseS = s.journey.legStartS;
-    return;
-  }
-  const arrived = ROUTE.slice(0, START_TOWNS).map((t) => t.id);
+/** Open towns: Paris, and every town whose French show he has already played. */
+function startTowns(s: Saved): string[] {
+  const arrived = [ROUTE[0].id];
   for (const id of Object.keys(s.played)) {
     const t = townOfShow(id);
     if (t && !arrived.includes(t.id)) arrived.push(t.id);
   }
-  s.journey = { frenchS: 0, arrived, legStartS: 0, pending: [], startedAt: now };
-  // Put his marker in the last open town before the road ahead, with the km to get there.
-  const { prev } = currentLeg(s);
-  const startS = roadKm(ROUTE[0], prev) * S_PER_KM;
-  s.journey.frenchS = startS;
-  s.journey.legStartS = startS;
-  s.journey.baseS = startS;
+  return arrived;
+}
+
+/** Start the journey on first load, in Paris at 0 km. Also rebuilds journeys saved by the first version. */
+export function initJourney(s: Saved, now: number) {
+  const old = s.journey as (Journey & { legStartS?: number; baseS?: number }) | undefined;
+  if (old?.v === 2) return;
+  if (!old) {
+    s.journey = { frenchS: 0, arrived: startTowns(s), pending: [], startedAt: now, v: 2 };
+    return;
+  }
+  // The first version started his marker at Nantes, 565 km down the road. Keep only what he really heard.
+  const real = Math.max(0, old.frenchS - (old.baseS ?? old.legStartS ?? 0));
+  const j: Journey = { frenchS: real, arrived: startTowns(s), pending: [], startedAt: old.startedAt, v: 2 };
+  for (const t of activeRoute(s)) if (kmFromParis(t) > 0 && kmFromParis(t) <= roadPos(j) && !j.arrived.includes(t.id)) j.arrived.push(t.id);
+  s.journey = j;
 }
 
 /**
@@ -134,17 +124,16 @@ export function initJourney(s: Saved, now: number) {
 export function addFrenchSeconds(s: Saved, showId: string, seconds: number): Town[] {
   const j = s.journey;
   if (!j || !journeyOn(s) || seconds <= 0 || findItem(showId)?.lang !== "FR") return [];
+  const before = roadPos(j);
   j.frenchS += seconds;
-  const reached: Town[] = [];
-  for (;;) {
-    const { prev, next } = currentLeg(s);
-    if (!next) break;
-    const legS = roadKm(prev, next) * S_PER_KM;
-    if (j.frenchS - j.legStartS < legS) break;
-    j.arrived.push(next.id);
-    j.pending.push(next.id);
-    j.legStartS += legS;
-    reached.push(next);
+  const after = roadPos(j);
+  const reached = activeRoute(s).filter((t) => {
+    const km = kmFromParis(t);
+    return km > before && km <= after && !j.arrived.includes(t.id);
+  });
+  for (const t of reached) {
+    j.arrived.push(t.id);
+    j.pending.push(t.id);
   }
   return reached;
 }
@@ -164,33 +153,47 @@ export interface JourneyView {
   loopKm: number;
   /** Every town on the road, in route order. */
   towns: TownView[];
+  /** The last town he drove through. */
   prev: Town;
-  /** Undefined once every town is open. */
+  /** The next town still to open. Undefined once every town is open. */
   next?: Town;
+  /** Km from prev to next. */
   legKm: number;
   intoKm: number;
   leftKm: number;
   /** Minutes of French to the next town, rounded up. */
   leftMin: number;
-  /** 0 to 1 along the current leg. */
+  /** 0 to 1 along prev to next. */
   legFrac: number;
   openCount: number;
+  /** For drawing: how far along the road he is, counted in segments between the towns on it (1.5 = halfway between the 2nd and 3rd). */
+  doneSegments: number;
 }
 
 export function journeyView(s: Saved): JourneyView | undefined {
   const j = s.journey;
   if (!j) return undefined;
-  const { prev, next } = currentLeg(s);
-  const legKm = next ? roadKm(prev, next) : 0;
-  const intoKm = next ? Math.min(legKm, Math.max(0, (j.frenchS - j.legStartS) / S_PER_KM)) : 0;
-  const leftKm = Math.max(0, Math.ceil(legKm - intoKm));
-  const towns = activeRoute(s).map((town): TownView => {
+  const route = activeRoute(s);
+  const pos = roadPos(j);
+  // The town he last drove through, and the one after it on the road (Paris again at the end of the loop).
+  let i = 0;
+  while (i + 1 < route.length && kmFromParis(route[i + 1]) <= pos) i++;
+  const prev = route[i];
+  const segEnd = i + 1 < route.length ? kmFromParis(route[i + 1]) : LOOP_KM;
+  const segLen = segEnd - kmFromParis(prev);
+  const doneSegments = pos >= LOOP_KM ? route.length : i + (segLen ? (pos - kmFromParis(prev)) / segLen : 0);
+
+  const next = route.find((t) => kmFromParis(t) > pos && !j.arrived.includes(t.id));
+  const legKm = next ? kmFromParis(next) - kmFromParis(prev) : 0;
+  const intoKm = next ? pos - kmFromParis(prev) : 0;
+  const leftKm = next ? Math.max(0, Math.ceil(kmFromParis(next) - pos)) : 0;
+  const towns = route.map((town): TownView => {
     const open = j.arrived.includes(town.id);
-    const away = open || !next ? 0 : leftKm + roadKm(next, town);
+    const away = open ? 0 : Math.max(0, Math.ceil(kmFromParis(town) - pos));
     return { town, state: open ? "open" : town === next ? "next" : "locked", away };
   });
   return {
-    km: Math.max(0, Math.floor((j.frenchS - (j.baseS ?? 0)) / S_PER_KM)),
+    km: Math.floor(j.frenchS / S_PER_KM),
     loopKm: LOOP_KM,
     towns,
     prev,
@@ -201,6 +204,7 @@ export function journeyView(s: Saved): JourneyView | undefined {
     leftMin: Math.ceil((leftKm * S_PER_KM) / 60),
     legFrac: legKm ? intoKm / legKm : 1,
     openCount: towns.filter((t) => t.state === "open").length,
+    doneSegments,
   };
 }
 
@@ -221,7 +225,7 @@ export function frenchToPlay(s: Saved): string | undefined {
 
 export const findTown = (id: string) => ROUTE.find((t) => t.id === id);
 
-/** For the arrival screen: the town the last leg into this one started from, and its km. */
+/** For the arrival screen: the town on the road before this one, and the km between them. */
 export function legInto(s: Saved, townId: string): { from: Town; km: number } | undefined {
   const route = activeRoute(s);
   const i = route.findIndex((t) => t.id === townId);
@@ -230,9 +234,7 @@ export function legInto(s: Saved, townId: string): { from: Town; km: number } | 
   return { from, km: roadKm(from, route[i]) };
 }
 
-/** Points along the road for drawing: every town on it, back to the start, and how far Teo has come along them (0 to 1 per segment). */
+/** Points along the road for drawing: every town on it, back to the start, and how far Teo has come. */
 export function roadProgress(v: JourneyView): { towns: Town[]; doneSegments: number } {
-  const towns = v.towns.map((t) => t.town);
-  const i = towns.indexOf(v.prev);
-  return { towns, doneSegments: v.next ? i + v.legFrac : towns.length };
+  return { towns: v.towns.map((t) => t.town), doneSegments: v.doneSegments };
 }
