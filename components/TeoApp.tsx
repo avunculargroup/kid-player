@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { refreshHome, relatedShow, tick } from "@/lib/session";
 import { homeShelf, showProgress } from "@/lib/shelf";
+import { findItem } from "@/lib/catalogue";
+import { addFrenchSeconds, findTown, frenchToPlay, initJourney, journeyOn, journeyView, legInto } from "@/lib/journey";
 import type { Episode } from "@/lib/feed";
 import {
   cachedFeed,
@@ -16,11 +18,16 @@ import {
   type Saved,
   type ShowFeed,
 } from "@/lib/store";
+import { Arrival } from "./Arrival";
 import { Home } from "./Home";
+import { MapScreen } from "./MapScreen";
 import { Playing } from "./Playing";
 import { Setup } from "./Setup";
 
-type Screen = "home" | "playing" | "setup";
+type Screen = "home" | "playing" | "setup" | "map";
+
+/** On the map, the marker drives for this long before a new town is celebrated. */
+const ARRIVAL_DELAY_MS = 1600;
 
 export interface NowPlaying {
   itemId: string;
@@ -53,6 +60,8 @@ export function TeoApp() {
   const [loading, setLoading] = useState(false);
   const [time, setTime] = useState({ t: 0, d: 0 });
   const [error, setError] = useState<string | null>(null);
+  const [showArrival, setShowArrival] = useState(false);
+  const [demo, setDemo] = useState(false);
 
   // ---------- saved state ----------
   const commit = useCallback((mutate: (s: Saved) => void) => {
@@ -101,7 +110,9 @@ export function TeoApp() {
 
   useEffect(() => {
     const s = load();
+    initJourney(s, Date.now());
     savedRef.current = s;
+    setDemo(new URLSearchParams(window.location.search).has("journeyDemo"));
     refreshHome(s, Date.now());
     save(s);
     setSaved({ ...s });
@@ -305,7 +316,15 @@ export function TeoApp() {
       listened.current.lastT = t;
       if (delta > 0 && delta < 2 && !a.muted && !a.paused && nowRef.current) {
         listened.current.seconds += delta;
-        if (savedRef.current) tick(savedRef.current, nowRef.current.itemId, delta, Date.now());
+        const s = savedRef.current;
+        if (s) {
+          tick(s, nowRef.current.itemId, delta, Date.now());
+          // French minutes drive Teo round the map. A new town is saved now and celebrated on his next visit home.
+          if (addFrenchSeconds(s, nowRef.current.itemId, delta).length) {
+            save(s);
+            setSaved({ ...s });
+          }
+        }
       }
       const limit = (savedRef.current?.settings.timerMin ?? 0) * 60;
       if (limit && listened.current.seconds >= limit && !a.paused) gentleStop();
@@ -401,6 +420,55 @@ export function TeoApp() {
     }
   }, []);
 
+  // ---------- French map adventure ----------
+  const pendingTown = saved && journeyOn(saved) ? saved.journey?.pending[0] : undefined;
+  useEffect(() => {
+    setShowArrival(false);
+    if (!pendingTown || (screen !== "home" && screen !== "map")) return;
+    const t = setTimeout(() => setShowArrival(true), screen === "map" ? ARRIVAL_DELAY_MS : 0);
+    return () => clearTimeout(t);
+  }, [pendingTown, screen]);
+
+  const celebrated = useCallback(() => {
+    commit((s) => {
+      s.journey?.pending.shift();
+    });
+  }, [commit]);
+
+  const listenFrench = useCallback(() => {
+    const s = savedRef.current;
+    const id = s && frenchToPlay(s);
+    if (id) openItem(id);
+  }, [openItem]);
+
+  const view = saved && journeyOn(saved) ? journeyView(saved) : undefined;
+  const arrival = (() => {
+    if (!showArrival || !saved || !pendingTown || !view) return null;
+    const town = findTown(pendingTown);
+    const item = town && findItem(town.show);
+    const leg = town && legInto(saved, town.id);
+    if (!town || !item || !leg) return null;
+    return (
+      <Arrival
+        town={town}
+        item={item}
+        from={leg.from}
+        legKm={leg.km}
+        openCount={view.openCount}
+        townCount={view.towns.length}
+        totalKm={view.km}
+        onListen={() => {
+          celebrated();
+          openItem(item.id);
+        }}
+        onMap={() => {
+          celebrated();
+          setScreen("map");
+        }}
+      />
+    );
+  })();
+
   // ---------- render ----------
   return (
     <main className={`app app-${screen}`}>
@@ -413,6 +481,26 @@ export function TeoApp() {
           onOpen={openItem}
           onSetup={() => setScreen("setup")}
           onSeen={(id) => fetchFeed(id)}
+          journey={view}
+          onMap={() => setScreen("map")}
+        />
+      ) : screen === "map" && view ? (
+        <MapScreen
+          view={view}
+          onHome={() => {
+            freshenHome();
+            setScreen("home");
+          }}
+          onListen={listenFrench}
+          onOpenShow={openItem}
+          demo={
+            demo
+              ? () => {
+                  const id = savedRef.current && frenchToPlay(savedRef.current);
+                  if (id) commit((s) => void addFrenchSeconds(s, id, 600));
+                }
+              : undefined
+          }
         />
       ) : screen === "playing" ? (
         <Playing
@@ -444,6 +532,7 @@ export function TeoApp() {
           }}
         />
       )}
+      {arrival}
     </main>
   );
 }

@@ -8,6 +8,9 @@ const TINT_COUNT = 8;
 // Tints 1 and 5 are light: their title takes dark ink instead of white.
 const LIGHT_TINTS = new Set([1, 5]);
 
+/** The fallback colour token (1 to 8) for a show, picked from its id so it never changes. */
+export const tintOf = (id: string) => ([...id].reduce((a, c) => a + c.charCodeAt(0), 0) % TINT_COUNT) + 1;
+
 export function Cover({
   item,
   src,
@@ -21,7 +24,7 @@ export function Cover({
 }) {
   const [failed, setFailed] = useState(false);
   const url = src || item.cover;
-  const tint = ([...item.id].reduce((a, c) => a + c.charCodeAt(0), 0) % TINT_COUNT) + 1;
+  const tint = tintOf(item.id);
 
   return (
     <div className={`cover cover-${size}`} style={{ background: `var(--cover-tint-${tint})` }}>
