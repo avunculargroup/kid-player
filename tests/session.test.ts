@@ -109,6 +109,14 @@ test("related show: same language and kind first, then switches language rather 
   assert.notEqual(relatedShow(s, "bestioles", T0)!.lang, "FR");
 });
 
+test("when every show has been heard to the end, a heard one still follows rather than silence", () => {
+  const s = fresh();
+  for (const c of CATALOGUE) s.finished[c.id] = 1;
+  const next = relatedShow(s, "circle", T0);
+  assert.ok(next && next.id !== "circle");
+  assert.equal(next.lang, "EN");
+});
+
 test("related show avoids shows played in the last week", () => {
   const s = fresh();
   const first = relatedShow(s, "bestioles", T0)!;

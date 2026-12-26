@@ -143,10 +143,13 @@ export function tick(s: Saved, itemId: string, seconds: number, now: number, rng
 /**
  * The show to move on to when one runs out: same language, same kind, not finished,
  * not played in the last 7 days, then fewest plays. Language is the last rule to give way.
+ * Once every other show is finished, finished ones count again rather than leave silence.
  */
 export function relatedShow(s: Saved, fromId: string, now: number): CatalogueItem | undefined {
   const from = findItem(fromId);
-  const pool = availableShows(s).filter((c) => c.id !== fromId && !s.finished[c.id]);
+  const others = availableShows(s).filter((c) => c.id !== fromId);
+  const unfinished = others.filter((c) => !s.finished[c.id]);
+  const pool = unfinished.length ? unfinished : others;
   if (!pool.length) return undefined;
   const rank = (c: CatalogueItem) => [
     c.lang === from?.lang ? 0 : 1,

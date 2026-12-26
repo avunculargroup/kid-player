@@ -93,6 +93,10 @@ export const CATALOGUE: CatalogueItem[] = [
   { id: "eleanor", title: "Eleanor Amplified", lang: "EN", kind: "podcast", oldestFirst: true,
     feed: "https://whyy.org/wp-content/uploads/rss/eleanor.rss",
     cover: "https://whyy-od.streamguys1.com/recast/whyy/20241024145744-PodcastIcon_3000x3000_EA.jpg" },
+  // Added 26 Dec 2026. Each season is a knockout, so the races only make sense in order.
+  { id: "dinodome", title: "Dino Dome", lang: "EN", kind: "podcast", oldestFirst: true,
+    feed: "https://www.abc.net.au/feeds/13961702/podcast.xml",
+    cover: "https://www.abc.net.au/radio/images/programs-2026/Dino_Dome_3000x3000.jpg" },
 
   // Spanish podcasts
   { id: "cuentos", title: "Cuentos Increíbles", lang: "ES", kind: "podcast",

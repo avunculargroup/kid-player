@@ -8,10 +8,10 @@ import { addFrenchSeconds, findTown, frenchToPlay, initJourney, journeyOn, journ
 import type { Episode } from "@/lib/feed";
 import {
   cachedFeed,
-  chooseEpisode,
   fetchFeed,
   load,
   nextUnfinished,
+  openEpisode,
   posKey,
   resumeAt,
   save,
@@ -176,14 +176,14 @@ export function TeoApp() {
       if (!a || !s) return;
       setScreen("playing");
 
-      // Same story still loaded: just carry on.
-      if (nowRef.current?.itemId === itemId && a.src) {
+      // Same story still loaded: just carry on. If it played to its end, choose afresh below.
+      if (nowRef.current?.itemId === itemId && a.src && !a.ended) {
         a.play().catch(() => setPlaying(false));
         return;
       }
 
       const feed = cachedFeed(itemId);
-      const ep = feed && chooseEpisode(s, feed);
+      const ep = feed && openEpisode(s, feed);
       if (feed && ep) {
         startEpisode(itemId, feed, ep, true);
         // Refresh quietly in the background for next time.
@@ -198,7 +198,7 @@ export function TeoApp() {
       setLoading(true);
       fetchFeed(itemId, true).then((f) => {
         setLoading(false);
-        const e = f && chooseEpisode(savedRef.current!, f);
+        const e = f && openEpisode(savedRef.current!, f);
         if (!f || !e) {
           setError("Pas de connexion. On réessaie…");
           return;
@@ -245,7 +245,7 @@ export function TeoApp() {
       return;
     }
     const begin = (f?: ShowFeed) => {
-      const e = f && chooseEpisode(savedRef.current!, f);
+      const e = f && openEpisode(savedRef.current!, f);
       if (f && e) startEpisode(rel.id, f, e, true);
       else setPlaying(false);
     };
