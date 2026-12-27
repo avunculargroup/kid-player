@@ -175,6 +175,18 @@ export function isFinished(saved: Saved, feed: ShowFeed): boolean {
 }
 
 /**
+ * Open a show: like chooseEpisode, but a show heard to the very end starts over. Its episodes are
+ * marked unheard again, so the second listen runs all the way through too. Changes `saved`.
+ */
+export function openEpisode(saved: Saved, feed: ShowFeed): Episode | undefined {
+  if (isFinished(saved, feed)) {
+    for (const e of feed.episodes) delete saved.pos[posKey(feed.id, e.id)];
+    delete saved.current[feed.id];
+  }
+  return chooseEpisode(saved, feed);
+}
+
+/**
  * The next episode he hasn't finished after this one, wrapping round to earlier ones.
  * Never the episode itself. Undefined when the show has nothing left.
  */
